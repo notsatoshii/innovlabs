@@ -32,5 +32,5 @@
 ## Loop
 - bar: 8 (9 for the first lesson of each course)
 - cycles: 4
-- token budget: 1.5M per run
+- token budget: 8M per run (a full nine-critic cycle measured ~1.8M on the first real run; this covers the 4-cycle cap)
 - commit: no; leave changes uncommitted and report
