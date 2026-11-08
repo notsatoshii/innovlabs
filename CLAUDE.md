@@ -1,5 +1,9 @@
 # Project: AI Workflow Course Funnel (Korean market)
 
+> Scope: many sessions open in this folder for other work (agentOS, LEVER, Duet, YouTube, second brain).
+> The rules below cover only this repo's funnel app and `site/`. For other work, follow the global
+> CLAUDE.md and edit that project's own folder by absolute path.
+
 ## What this is
 A B2C/B2B funnel website + web app for a Korean AI-workflow education platform.
 Flow: landing page → entry fork (employee/solopreneur/student) → 10-min survey →
@@ -41,9 +45,10 @@ the spec wins — flag the conflict, don't silently improvise.
   sequential) behind a toggle for the pilot A/B test.
 
 ## Working style
-- Plan before implementing anything that touches more than 2-3 files; show me the
-  plan first.
-- Small commits with clear messages. Set up git from the start.
+- A new feature or build that touches more than 2-3 files: show me the plan in plain words
+  first, then build it through without more asks. Fixes, polish and phases already in an
+  approved plan need no plan step.
+- Small commits with clear messages.
 - When uncertain about a product decision not covered by the spec, ask — don't guess.
 
 ## Public repo
