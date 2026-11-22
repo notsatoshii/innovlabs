@@ -658,7 +658,8 @@ function checkBlock(w: Walk, b: Obj, p: string, inFallback: boolean): void {
         if (g) {
           const gp = `${p}.guess`;
           c.keys(g, ["key", "label", "share"], gp);
-          c.str(g, "key", gp, { re: ITEM_KEY_RE });
+          // A kept I6 key, or the id of an I7 of this mission (ids carry a dot: "s1.guess").
+          c.str(g, "key", gp, { re: /^[A-Za-z0-9_.-]{1,24}$/ });
           c.str(g, "label", gp, { max: 40 });
           const share = c.obj(g, "share", gp);
           if (share) {
