@@ -17,7 +17,8 @@
 -- 1. Tables
 -- ---------------------------------------------------------------------------
 
--- The free preview: levels anyone with a profile may play. Data, not code,
+-- The free preview: levels any signed-in user may read (the /app layout
+-- still asks for a profile before the course pages). Data, not code,
 -- so the free boundary can move without a deploy.
 create table if not exists public.course_free_level (
   course text not null,
@@ -33,7 +34,9 @@ on conflict do nothing;
 -- a refund or a cancelled plan sets revoked_at, a renewal adds a row.
 create table if not exists public.course_entitlement (
   id bigint generated always as identity primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  -- Kept when the account is deleted (user_id becomes null and the row opens
+  -- nothing), so a purchase and its refund stay on record.
+  user_id uuid references auth.users (id) on delete set null,
   -- Course codes covered ('spine0', 'spine2', a track code), or '*' for all.
   courses text[] not null check (cardinality(courses) between 1 and 20),
   source text not null check (source in ('purchase', 'grant', 'coupon', 'org')),
@@ -48,9 +51,12 @@ create table if not exists public.course_entitlement (
   check (ends_at is null or ends_at > starts_at)
 );
 create index if not exists course_entitlement_user_idx on public.course_entitlement (user_id);
--- A provider order grants once, however often its webhook is replayed.
+-- A provider order grants once, however often its webhook is replayed. A
+-- plain unique index (nulls stay distinct) so an insert can name it in ON
+-- CONFLICT; the webhook must use DO NOTHING, never a merge, or a replay would
+-- clear revoked_at after a refund.
 create unique index if not exists course_entitlement_order_idx
-  on public.course_entitlement (source, order_ref) where order_ref is not null;
+  on public.course_entitlement (source, order_ref);
 
 -- ---------------------------------------------------------------------------
 -- 2. The access rule
@@ -111,7 +117,7 @@ as $$
     c.ord,
     left(coalesce(c.data ->> 'title', ''), 120),
     case when (c.data ->> 'minutes') ~ '^[0-9]{1,3}$' then (c.data ->> 'minutes')::integer else null end,
-    coalesce((c.data ->> 'boss')::boolean, false),
+    coalesce(c.data -> 'boss' = 'true'::jsonb, false),
     left(coalesce(c.data ->> 'levelTitle', ''), 120),
     left(coalesce(c.data ->> 'levelGoal', ''), 300)
   from public.course_content c

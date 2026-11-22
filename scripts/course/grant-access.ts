@@ -28,10 +28,12 @@ function loadEnvLocal(): void {
 
 function flag(name: string): string | null {
   const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : null;
+  const v = i >= 0 ? process.argv[i + 1] : undefined;
+  return v && !v.startsWith("--") ? v : null;
 }
 
-const COURSE_RE = /^(\*|[A-Za-z0-9]{2,12})$/;
+/** The course codes content is seeded under (course_content.course), or * for all. */
+const COURSE_CODES = new Set(["*", "spine0", "spine2", "DOC", "RES", "DAT", "SAL", "CON", "MGT", "SMB"]);
 
 async function findUserId(admin: SupabaseClient, email: string): Promise<string | null> {
   // The admin API has no lookup by email; page through (small user base).
@@ -69,8 +71,8 @@ async function main(): Promise<void> {
 
   if (action === "grant") {
     const courses = (flag("courses") ?? "*").split(",").map((c) => c.trim()).filter(Boolean);
-    if (courses.length === 0 || courses.some((c) => !COURSE_RE.test(c))) {
-      console.error("--courses takes course codes separated by commas, or *");
+    if (courses.length === 0 || courses.some((c) => !COURSE_CODES.has(c))) {
+      console.error(`--courses takes ${[...COURSE_CODES].join(", ")} separated by commas`);
       process.exit(2);
     }
     const days = flag("days");
