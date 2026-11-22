@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { bad } from "@/lib/auth/guards";
 import type { ApiError } from "@/lib/courses/types";
 import { readJsonObject } from "@/app/api/artifacts/_lib/body";
+import { getMissionGate } from "@/lib/course/access";
 import { getMission } from "@/lib/course/content";
 import { cappedTotals } from "@/lib/course/score";
 import { getMissionAccess, readXpRows, type MissionAccess } from "@/lib/course/state";
@@ -48,7 +49,11 @@ export async function loadPlayable(
   allowSkipTest = false,
 ): Promise<Playable | { response: NextResponse<ApiError> }> {
   const mission = await getMission(missionId);
-  if (!mission) return { response: bad("unknown_mission", 404) };
+  if (!mission) {
+    // The content policy (0014) hides a mission the learner has not bought.
+    const gate = await getMissionGate(missionId);
+    return { response: gate && !gate.allowed ? bad("not_entitled", 402) : bad("unknown_mission", 404) };
+  }
   if (mission.kind === "skip_test" && !allowSkipTest) return { response: bad("skip_test_route", 400) };
   let access: MissionAccess;
   try {

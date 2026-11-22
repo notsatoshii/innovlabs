@@ -18,6 +18,7 @@ export const metadata: Metadata = { title: "온라인 과정" };
 
 const NOTES: Record<string, string> = {
   locked: "그 미션은 아직 잠겨 있어요. 앞 미션을 먼저 끝내 주세요.",
+  paid: "그 미션은 수강 신청을 하신 뒤에 열려요.",
   missing: "그 미션을 찾지 못했어요. 레벨 지도에서 다시 골라 주세요.",
   skip: "건너뛰기 시험은 지금 볼 수 없어요. 미션을 시작했거나 이미 본 경우예요.",
 };

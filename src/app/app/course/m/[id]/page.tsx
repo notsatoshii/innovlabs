@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getMyConfirmedTrack } from "@/lib/courses/queries";
+import { getMissionGate } from "@/lib/course/access";
 import { getMission } from "@/lib/course/content";
 import { resumeScreen } from "@/lib/course/score";
 import { resolveMissionFor, trackNameOf } from "@/lib/course/slots";
@@ -37,7 +38,11 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
     redirect("/app/course?note=missing");
   }
   const mission = await getMission(missionId);
-  if (!mission) redirect("/app/course?note=missing");
+  if (!mission) {
+    // Hidden by the content policy (0014) when the level is not bought.
+    const gate = await getMissionGate(missionId);
+    redirect(gate && !gate.allowed ? "/app/course?note=paid" : "/app/course?note=missing");
+  }
   if (mission.kind === "skip_test") redirect("/app/course/skip");
 
   let level: LevelState | null = null;

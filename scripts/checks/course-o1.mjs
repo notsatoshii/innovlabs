@@ -211,6 +211,9 @@ async function reset() {
   if (local.error) throw new Error(`reset course_local: ${local.error.message}`);
   const interest = await admin.from("course_interest").delete().in("user_id", [learner.id, other.id]).eq("course", "spine0").eq("level", 12);
   if (interest.error) throw new Error(`reset course_interest: ${interest.error.message}`);
+  // 0014: the grant this check gives its accounts (found by its note).
+  const ent = await admin.from("course_entitlement").delete().in("user_id", [learner.id, other.id]).eq("note", "zz_check");
+  if (ent.error) throw new Error(`reset course_entitlement: ${ent.error.message}`);
 }
 
 // --- Setup ---------------------------------------------------------------------
@@ -225,6 +228,46 @@ await reset();
   if (error) throw new Error(`fixtures: ${error.message}`);
 }
 const insertedEventIds = [];
+
+// --- Paid access (0014): the fixtures sit on Levels 11 and 12, not free ---
+{
+  const hidden = await restRows(`course_content?select=mission_id&mission_id=in.(${IDS.join(",")})`, learner.token);
+  check("without an entitlement a learner reads no paid course_content", hidden.status === 200 && hidden.rows?.length === 0, hidden);
+  const free = await restRows("course_content?select=mission_id&course=eq.spine0&level=eq.1&limit=1", learner.token);
+  check("the free level stays readable", free.status === 200, free.status);
+  const step = await post("/api/course/progress", { missionId: "M12.Z1", screen: 0 }, learner);
+  check("a paid mission's route answers 402 not_entitled", step.status === 402 && step.json?.error === "not_entitled", step);
+  const unknown = await post("/api/course/progress", { missionId: "M12.Q9", screen: 0 }, learner);
+  check("an unknown mission still answers 404", unknown.status === 404, unknown);
+  const gate = await rest("rpc/course_mission_gate", { method: "POST", body: JSON.stringify({ p_mission_id: "M12.Z1" }) }, learner.token);
+  check("the gate names the level without the text", gate.status === 200, gate.status);
+  const preview = await rest("rpc/course_level_preview", { method: "POST", body: JSON.stringify({ p_course: "spine0", p_level: 12 }) }, learner.token);
+  check("the level preview is readable without access", preview.status === 200, preview.status);
+  const self = await rest("course_entitlement", { method: "POST", body: JSON.stringify({ user_id: learner.id, courses: ["*"], source: "grant" }) }, learner.token);
+  check("a learner cannot grant themself access", refused(self.status), self.status);
+  const anonGate = await rest("rpc/has_course_access", { method: "POST", body: JSON.stringify({ p_course: "spine0", p_level: 12 }) }, ANON);
+  check("anon cannot call has_course_access", refused(anonGate.status), anonGate.status);
+
+  // An expired and a revoked grant open nothing.
+  const past = new Date(Date.now() - 86400000).toISOString();
+  const older = new Date(Date.now() - 2 * 86400000).toISOString();
+  const dead = await admin.from("course_entitlement").insert([
+    { user_id: learner.id, courses: ["*"], source: "grant", note: "zz_check", starts_at: older, ends_at: past },
+    { user_id: learner.id, courses: ["*"], source: "grant", note: "zz_check", revoked_at: past },
+    { user_id: learner.id, courses: ["DOC"], source: "grant", note: "zz_check" },
+  ]);
+  if (dead.error) throw new Error(`dead grants: ${dead.error.message}`);
+  const still = await restRows(`course_content?select=mission_id&mission_id=in.(${IDS.join(",")})`, learner.token);
+  check("expired, revoked and other-course grants open nothing", still.status === 200 && still.rows?.length === 0, still);
+
+  const grant = await admin.from("course_entitlement").insert([
+    { user_id: learner.id, courses: ["spine0"], source: "grant", note: "zz_check" },
+    { user_id: other.id, courses: ["*"], source: "grant", note: "zz_check" },
+  ]);
+  if (grant.error) throw new Error(`grants: ${grant.error.message}`);
+  const theirs = await restRows(`course_entitlement?select=id&user_id=eq.${other.id}`, learner.token);
+  check("a learner cannot read another learner's entitlement", theirs.status === 200 && theirs.rows?.length === 0, theirs);
+}
 
 try {
   // --- Anon and no profile ---
