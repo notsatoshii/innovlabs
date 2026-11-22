@@ -1,0 +1,37 @@
+[
+  {
+    "id": "signudoc",
+    "name": "SignuDoc",
+    "url": "https://github.com/NYLLON-SOFTWARE/SignuDoc",
+    "category": "documents",
+    "tags": [
+      "new-2026-11",
+      "browser-path",
+      "e-signature",
+      "pdf",
+      "self-hosting",
+      "contracts"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser"
+    ],
+    "tracks": [
+      "SMB",
+      "SAL",
+      "DOC"
+    ],
+    "license": "MIT",
+    "cost": "무료. 호스팅 무료 플랜은 월 약 250건까지",
+    "what_it_is": "우리 회사 계정에 직접 차리는 전자서명 서비스예요. 계약서를 우편으로 돌리는 대신, 서명 링크를 메일로 보내는 작은 우체국을 직접 여는 셈이에요.",
+    "use_it_to": "견적서나 계약서 PDF를 올리고 서명 칸을 놓은 뒤 거래처에 서명 링크를 보내요. 서명이 끝나면 감사 인증서가 붙은 최종본이 남아요.",
+    "why_it_matters": "서명하는 사람 수만큼 좌석 요금을 내지 않아도 돼요. 문서는 내 Vercel과 Neon 계정에 저장돼요. 스타는 2,929개예요.",
+    "watch_out": "Vercel, Neon, Resend 계정을 직접 만들어 연결하고, 운영도 직접 맡아야 해요. 무료 플랜은 월 250건 정도라서 넘으면 호스팅 요금제를 따로 봐야 하고, 한국어 지원은 확인되지 않았어요.",
+    "korean_notes": null,
+    "stars": 2900,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
+    "sort_order": 3765
+  }
+]

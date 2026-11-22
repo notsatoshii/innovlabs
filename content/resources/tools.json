@@ -486,9 +486,9 @@
     "why_it_matters": "저희가 가르치는 '복리 루프'가 실제로 돌아가는 모습이에요. 월 $5 서버에서도 돌아가고 어떤 모델 API든 붙일 수 있어요.",
     "watch_out": "처음 5~10번이 가르치는 시간이에요. 이때 결과를 대충 넘기면 틀린 방식이 굳어요. 이 구간에서는 일부러 꼼꼼히 고쳐 주세요.",
     "korean_notes": "한국어로 대화할 수 있어요. 문서와 커뮤니티는 영어 중심이에요.",
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 265000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 160
   },
   {
@@ -549,9 +549,9 @@
     "why_it_matters": "결과 품질의 80%는 질문을 어떻게 쪼개느냐에 달렸어요. 그래서 저희는 '조사 브리프 쓰기'를 먼저 가르쳐요.",
     "watch_out": "이 리포지토리는 2026년 8월에 보관(archived) 처리되어 더 이상 업데이트되지 않아요. 같은 이름의 구현이 여럿이니 A3 부록이 가리키는 것을 쓰세요.",
     "korean_notes": "한국어 검색어를 지정하지 않으면 영어 출처 중심으로 조사해요.",
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 13000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 180
   },
   {
@@ -612,9 +612,9 @@
     "why_it_matters": "저희 에이전트 경로의 중심이에요. 이거 하나 세팅하면 따로따로 만들던 자동화 열 개를 대신해요. 2026년 중반 기준 GitHub 스타 30만 개를 넘겼어요.",
     "watch_out": "들어오는 메시지를 읽는 비서는 그 메시지에 속을 수 있어요(프롬프트 인젝션). 첫 주에는 권한을 좁게 주고, 감독 없는 발송 권한은 주지 마세요.",
     "korean_notes": "한국어 UI가 있고 카카오톡 연결이 돼요. 국내 직장인에게 가장 와닿는 차별점이에요.",
-    "stars": 300000,
-    "stars_dated": "2026-06-01",
-    "last_verified": "2026-09-10",
+    "stars": 395000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 200
   },
   {
@@ -645,9 +645,9 @@
     "why_it_matters": "'에이전트가 API 요금을 다 써 버리면요?'라는 B2B 1순위 질문의 답이 예산 상한 기능이에요.",
     "watch_out": "에이전트 하나도 아직 안 돌려 봤다면 이른 도구예요. 상시 에이전트가 먼저 안정된 다음에 써요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 116000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 210
   },
   {
@@ -678,9 +678,9 @@
     "why_it_matters": "보통 수집 스크립트는 사이트가 조금만 바뀌어도 깨져요. 그 유지보수가 사라지는 게 핵심이에요.",
     "watch_out": "사이트를 통째로 갈아엎으면 이것도 못 따라가요. 분기마다 한 번 점검하고, robots.txt와 요청 속도를 지키세요.",
     "korean_notes": "네이버 같은 국내 포털은 자동 수집을 강하게 막아요. 공개 페이지에서 허용된 속도 안에서만 쓰세요.",
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 105000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 220
   },
   {
@@ -739,9 +739,9 @@
     "why_it_matters": "'좋은 모델보다 좋은 하네스'라는 가이드의 주장을 증명하는 사례예요. 도구가 바뀌어도 개념은 남아요.",
     "watch_out": "연구용 성격이 강해서 설치와 유지가 까다로워요. 개념만 가져가세요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 9800,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 300
   },
   {
@@ -768,9 +768,9 @@
     "why_it_matters": "'댓글 읽고 느낌 잡기'가 데이터가 되면 무엇이 달라지는지 보여 줘요.",
     "watch_out": "중국 플랫폼(웨이보, 샤오홍슈, 더우인) 중심으로 만들어졌어요. 국내 커뮤니티에 쓰려면 수집기부터 손봐야 하고, GPL 라이선스도 확인하세요.",
     "korean_notes": "국내 플랫폼 수집기는 없어요. 개념 소개용이에요.",
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 43000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 310
   },
   {
@@ -856,9 +856,9 @@
     "why_it_matters": "'예측'이 아니라 '시나리오 탐색' 도구로 가르쳐야 신뢰를 잃지 않아요.",
     "watch_out": "AGPL 라이선스라 서비스에 붙여 팔면 수정 내용을 공개해야 해요. 회사 법무팀이 묻는 항목이에요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 86000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 340
   },
   {
@@ -1131,9 +1131,9 @@
     "why_it_matters": "무료 사용량이 넉넉해서 '일단 해 보기'의 문턱이 가장 낮아요.",
     "watch_out": "무료 구간은 하루 사용 한도가 있어요. 긴 작업 중간에 멈추면 한도부터 확인하세요.",
     "korean_notes": null,
-    "stars": 99000,
-    "stars_dated": "2026-03-01",
-    "last_verified": "2026-09-10",
+    "stars": 109000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 480
   },
   {
@@ -1345,9 +1345,9 @@
     "why_it_matters": "에이전트 생태계의 출발점이라 튜토리얼과 연동 대부분이 여기서 나와요. 다른 도구를 이해하려면 이름은 알아 둬야 해요.",
     "watch_out": "버전이 바뀔 때마다 API가 크게 달라져서 몇 달 전 예제가 안 돌아가는 일이 흔해요. 강의나 사내 코드에서는 버전을 꼭 고정하세요.",
     "korean_notes": null,
-    "stars": 130000,
-    "stars_dated": "2026-09-01",
-    "last_verified": "2026-09-10",
+    "stars": 150000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 1101
   },
   {
@@ -1375,9 +1375,9 @@
     "why_it_matters": "저희가 말하는 '판단 관문이 있는 파이프라인'이 코드로는 이렇게 생겼어요. LangChain 위에서 실제 서비스 수준으로 쓰는 층이에요.",
     "watch_out": "개발자용이에요. 흐름도를 그리는 개념은 쉬워 보여도 상태 저장과 재시도 처리까지 직접 짜야 해요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 45000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 1102
   },
   {
@@ -1407,9 +1407,9 @@
     "why_it_matters": "'에이전트 = 직무'라는 비유가 비개발자에게 가장 잘 통해요. SMB 트랙 시연용으로 좋아요.",
     "watch_out": "그림은 쉬워도 결국 Python 코드를 써야 해요. 역할을 많이 나눌수록 비용과 오류 지점도 같이 늘어요.",
     "korean_notes": null,
-    "stars": 45000,
-    "stars_dated": "2026-09-01",
-    "last_verified": "2026-09-10",
+    "stars": 61000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
     "sort_order": 1103
   },
   {
@@ -11890,5 +11890,40 @@
     "stars_dated": "2026-11-01",
     "last_verified": "2026-11-22",
     "sort_order": 3755
+  },
+  {
+    "id": "signudoc",
+    "name": "SignuDoc",
+    "url": "https://github.com/NYLLON-SOFTWARE/SignuDoc",
+    "category": "documents",
+    "tags": [
+      "new-2026-11",
+      "browser-path",
+      "e-signature",
+      "pdf",
+      "self-hosting",
+      "contracts"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser"
+    ],
+    "tracks": [
+      "SMB",
+      "SAL",
+      "DOC"
+    ],
+    "license": "MIT",
+    "cost": "무료. 호스팅 무료 플랜은 월 약 250건까지",
+    "what_it_is": "우리 회사 계정에 직접 차리는 전자서명 서비스예요. 계약서를 우편으로 돌리는 대신, 서명 링크를 메일로 보내는 작은 우체국을 직접 여는 셈이에요.",
+    "use_it_to": "견적서나 계약서 PDF를 올리고 서명 칸을 놓은 뒤 거래처에 서명 링크를 보내요. 서명이 끝나면 감사 인증서가 붙은 최종본이 남아요.",
+    "why_it_matters": "서명하는 사람 수만큼 좌석 요금을 내지 않아도 돼요. 문서는 내 Vercel과 Neon 계정에 저장돼요. 스타는 2,929개예요.",
+    "watch_out": "Vercel, Neon, Resend 계정을 직접 만들어 연결하고, 운영도 직접 맡아야 해요. 무료 플랜은 월 250건 정도라서 넘으면 호스팅 요금제를 따로 봐야 하고, 한국어 지원은 확인되지 않았어요.",
+    "korean_notes": null,
+    "stars": 2900,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-23",
+    "sort_order": 3765
   }
 ]
