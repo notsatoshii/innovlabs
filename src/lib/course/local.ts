@@ -33,14 +33,22 @@ function isObj(v: unknown): v is Record<string, unknown> {
  * The body's rounds / choices / slip, checked against the mission: a round
  * only for a round one of its I11s has (at most ROUND_MAX_CHARS; "" clears
  * it), a choice only for an I7 without an answer and only one of its options
- * (an I7 over the learner's rows takes a row id), slip only with an ordered
- * I10. `problems` names what was refused; nothing is half accepted.
+ * (a `hold` option too: the learner went on with it; an I7 over the learner's
+ * rows takes a row id), slip only with an ordered I10.
+ *
+ * A key the mission no longer has (a round, a choice id or option, a slip
+ * without an ordered I10) is stale: an old row the player sends back after
+ * the content changed. It is dropped and named in `dropped`, never a refusal,
+ * so one stale key cannot block every later save (code review 2026-11-22).
+ * A malformed value (wrong type, over the cap) is refused whole: `problems`
+ * names it and nothing is half accepted.
  */
 export function checkLocalPatch(
   mission: MissionContent,
   body: Record<string, unknown>,
-): { ok: true; patch: LocalPatch } | { ok: false; problems: string[] } {
+): { ok: true; patch: LocalPatch; dropped: string[] } | { ok: false; problems: string[] } {
   const problems: string[] = [];
+  const dropped: string[] = [];
   const patch: LocalPatch = {};
   const its = missionInteractions(mission).map((x) => x.interaction);
   const roundsHere = new Set(its.flatMap((i) => (i.type === "I11" ? [String(i.round)] : [])));
@@ -50,8 +58,8 @@ export function checkLocalPatch(
     else {
       const out: Partial<Record<"1" | "2", string>> = {};
       for (const [k, v] of Object.entries(body.rounds)) {
-        if (!roundsHere.has(k) || (k !== "1" && k !== "2")) problems.push(`rounds.${k}`);
-        else if (typeof v !== "string" || v.length > ROUND_MAX_CHARS) problems.push(`rounds.${k}`);
+        if (typeof v !== "string" || v.length > ROUND_MAX_CHARS) problems.push(`rounds.${k}`);
+        else if (!roundsHere.has(k) || (k !== "1" && k !== "2")) dropped.push(`rounds.${k}`);
         else out[k] = v;
       }
       patch.rounds = out;
@@ -65,12 +73,12 @@ export function checkLocalPatch(
       for (const [k, v] of Object.entries(body.choices)) {
         const it = its.find((i) => i.id === k);
         const branch = it && it.type === "I7" && it.answer === undefined ? it : null;
-        if (!branch || typeof v !== "string") {
+        if (typeof v !== "string" || v.length > 64) {
           problems.push(`choices.${k}`);
           continue;
         }
-        const allowed = branch.from ? LOCAL_ID_RE.test(v) : branch.options.some((o) => o.v === v && !o.hold);
-        if (!allowed) problems.push(`choices.${k}`);
+        const allowed = branch && (branch.from ? LOCAL_ID_RE.test(v) : branch.options.some((o) => o.v === v));
+        if (!allowed) dropped.push(`choices.${k}`);
         else out[k] = v;
       }
       patch.choices = out;
@@ -79,14 +87,21 @@ export function checkLocalPatch(
 
   if (body.slip !== undefined) {
     const ordered = its.some((i) => i.type === "I10" && i.ordered);
-    if (typeof body.slip !== "boolean" || !ordered) problems.push("slip");
+    if (typeof body.slip !== "boolean") problems.push("slip");
+    else if (!ordered) dropped.push("slip");
     else patch.slip = body.slip;
   }
 
-  if (patch.rounds === undefined && patch.choices === undefined && patch.slip === undefined && problems.length === 0) {
+  if (
+    patch.rounds === undefined &&
+    patch.choices === undefined &&
+    patch.slip === undefined &&
+    problems.length === 0 &&
+    dropped.length === 0
+  ) {
     problems.push("empty");
   }
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, patch };
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, patch, dropped };
 }
 
 /** The stored row merged with a patch (rounds and choices merge by key; "" removes a round). */

@@ -502,12 +502,23 @@ try {
       row?.rounds?.["1"] === round1 && row.choices?.["s1.acc"] === "personal" && row.slip === true,
       row,
     );
+    // Code review 2026-11-22: a key the mission no longer has is dropped (200),
+    // never stored, so an old row cannot block later saves; a hold option is a
+    // stored pick (the learner went on with it).
     const r2 = await local({ missionId: "M11.Z2", rounds: { 2: "없는 라운드의 결과예요." } });
-    check("local: a round the mission has no I11 for -> 422", r2.status === 422 && r2.json?.problems?.includes("rounds.2"), r2);
-    const hold = await local({ missionId: "M11.Z2", choices: { "s1.acc": "later" } });
-    check("local: a hold option is no stored pick -> 422", hold.status === 422, hold);
+    check("local: a round the mission has no I11 for is dropped -> 200", r2.status === 200, r2);
     const unknown = await local({ missionId: "M11.Z2", choices: { "s9.x": "a" } });
-    check("local: an unknown interaction -> 422", unknown.status === 422, unknown);
+    check("local: an unknown interaction is dropped -> 200", unknown.status === 200, unknown);
+    const hold = await local({ missionId: "M11.Z2", choices: { "s1.acc": "later" } });
+    check("local: a hold option is a stored pick -> 200", hold.status === 200, hold);
+    const { data: afterStale } = await admin.from("course_local").select("rounds, choices").eq("user_id", learner.id).eq("mission_id", "M11.Z2").maybeSingle();
+    check(
+      "local: dropped keys are not stored; the hold pick is",
+      !afterStale?.rounds?.["2"] && !("s9.x" in (afterStale?.choices ?? {})) && afterStale?.choices?.["s1.acc"] === "later",
+      afterStale,
+    );
+    const badType = await local({ missionId: "M11.Z2", choices: { "s1.acc": 5 } });
+    check("local: a choice that is not a string -> 422", badType.status === 422, badType);
     const big = await local({ missionId: "M11.Z2", rounds: { 1: "가".repeat(20001) } });
     check("local: a round over 20,000 characters -> 422", big.status === 422, big);
     const empty = await local({ missionId: "M11.Z2" });
