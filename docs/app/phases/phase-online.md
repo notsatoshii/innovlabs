@@ -140,6 +140,7 @@ referrals.
 
 - 2026-10-20: first plan, after the first curriculum pass.
 - 2026-10-21: O1 follow-up (four Level 1 gaps), below.
+- 2026-11-22: review fix pass after the phone playthrough, at the end.
 
 ## O1 build plan (2026-10-20, Eric chose "start the course build")
 
@@ -237,3 +238,173 @@ Open for Eric: the registration consent's 수집 항목 does not name course wor
 (the copy says "알려 드릴게요" without naming email); and B1 asks for candidate #1
 "the usual way" next time while the 2라운드 카드 says "다음 주에 이 카드로" (the end
 card orders them: usual way first, card after).
+
+## Review fix pass 2026-11-22
+
+After a live phone playthrough (375x812; screenshots in
+`docs/lessons/review-2026-11-22/shots/`) and the content builder's Level 1
+rewrite of the same day. Lint and build clean; `seed-content.ts --check` passes
+on the new JSON. Played end to end at 375 px on a dev server against the new
+content files (M1.1 to B1, the no-assistant path, a learner resuming mid-M1.1)
+with a tagged test account, removed afterwards. Nothing seeded, migrated or
+deployed.
+
+Files outside the UI builder's lane, touched because a fix needed it:
+`src/components/app/TabBar.tsx` (returns nothing on `/app/course/m/*` and
+`/app/course/skip`), `src/app/api/course/step/route.ts` (row minimum),
+`src/lib/course/{types,validate,export}.ts` (two optional content keys, card
+wording), `src/components/lab/work-map/{StepWrite,StepCandidates}.tsx`
+(optional props; the cohort lab renders exactly as before, checked on
+`/app/lab/work-map`).
+
+### What changed, by review number
+
+1. **Primary button always in reach.** Inside a mission and the skip test the
+   app's tab bar is hidden and the player has an action bar fixed to the bottom
+   (safe-area padding; hidden while the keyboard is open over a text field, read
+   from `visualViewport`, so it never covers what is typed). It holds 다음, the
+   save step of an own-work screen, and on the reward "다음 미션: …" (else 레벨
+   지도로). While a step is open the button looks disabled; a tap scrolls to that
+   step. The way back is the header link, now "← 지도".
+2. **No dead end on a branch.** The block was `hold: true` on B1 "아직 없어요":
+   a held option showed its feedback and never called done, and the only other
+   option was untrue for that learner. Now a held option shows "지금은 이대로
+   계속할게요" under its feedback; the tap stores the value as the choice (blocks
+   and options with `if` on it show) and frees 다음, and the item stays open for
+   another pick. Content shapes that give a forward path: (a) a plain option
+   without `hold` (the new B1 content does this), (b) `hold: true` (engine adds
+   the button), (c) any sibling option. An interaction inside an `if` block is
+   only pending while it is shown.
+3. **Scoring feedback inline** (I4): inside the row card, above the open
+   criterion; no floating toast.
+4. **Checklist** (I10): the out-of-order line shows under the tapped card;
+   ticked items move up in order; pack documents the checklist already shows
+   under 재료 보기 are not printed again below (with own material they stay as
+   the example); one button copies all pieces with their lines. Numbers show
+   only on an ordered list.
+5. **Work map screens**: the sticky panel is gone; its count is one line in the
+   action bar ("9줄 · 목표 8~25줄", "3줄 남았어요") and the details sit in the
+   flow under the editor. Rows get hour chips (30분, 1, 2, 4, 8시간) beside the
+   stepper. Course minimum is 8 rows with hours: client `MIN_MAP_ROWS` in
+   `I9MyTask.tsx`, server `MIN_ROWS` in `api/course/step/route.ts`
+   (`work_map_rows` 12 → 8, `work_map_extra_row` 13 → 9), message in
+   `context.tsx`. The cohort lab keeps its own rule.
+6. **Find the invented line**: when the pasted Round 2 equals the I11's
+   `exampleText` and the I11 carries the new optional `exampleTarget` (a
+   substring of it), the mark is checked against it like M1.2's I3. **Content
+   needed:** B1 `s3.round2` has no `exampleTarget` yet, so today any mark still
+   passes; add `"exampleTarget": "전환율이 12% 상승했습니다."`.
+7. **Tables**: pipe tables render as tables in tappable documents (a table row
+   is one tappable unit, the same segment as before, so answers are unchanged),
+   doc blocks, 재료 보기, reveal blocks and the skip test. Document boxes grow
+   with their text (no 280 px inner scroll); the B1 compare viewer keeps its own
+   box by design.
+8. **Duplicates**: a content line equal to an interaction's own instruction is
+   dropped (seam hint, "(N개 선택)"); the card step says "비워 두면 카드에는
+   '–'로 남아요."; inside the course the lab editors hide their own intro and
+   say 설문.
+9. **Drafts and one tap**: typed text not saved yet is kept in sessionStorage
+   (`c-draft:<mission>:<interaction>`, try/catch) for seed rows, the extra row,
+   the card, both drill lines, pasted rounds and the compare lines, and cleared
+   on save. Own-work steps hand their save to the action bar: "조각 저장하고
+   다음", "저장하고 다음" when several are ready.
+10. **Skip test card** says it disappears once a mission starts.
+11. **One number**: the reward's big number is the mission total out of its
+    maximum ("110 / 130 XP"); sort and scoring show the part's XP as paid by the
+    server, no separate 점수; badges, the tool card and the map's badge section
+    carry a one-line meaning.
+12. **Candidate picker**: heading counts the rows and the picks separately;
+    picked rows lead the list in order; a warning (never a block) when a lower
+    candidate scores higher than 1번. B1 compare toggle is labelled 보기.
+    **M1.4 bar label not fixed in code:** the marker is the M1.1 guess kept in
+    the browser and the label is content. `PJBar` now also accepts an I7 id of
+    the same mission as `guess.key`; to show M1.4's own guess use
+    `{"key":"s1.guess","label":"아까 내 짐작","share":{"q1":0.75,"q2":0.5,"q3":0.25}}`.
+13. **Level end card** leads with this week's action, then the Level 2 notice.
+14. **Media not produced yet**: on a screen with a text version, the alt text
+    shows as a short card ("한눈에 보기") and the text version folds under its
+    label. Screens without a text version still show nothing (there the alt
+    would give away the answer).
+
+### Coordinator follow-up, same day
+
+- Row minimum 8 in all three places (above).
+- "Old way" wording removed: level end card and reward link (time log opens
+  with `method=harness` / the quest's own method), the quest header is the plain
+  "퀘스트", the calendar event uses the quest's label. `DrillForm.tsx` and the
+  time log's `methodNote` are unchanged and still read right for the cohort.
+  **Open:** `/app/lab/time-log` ignores `method` and shows the cohort's "늘 하던
+  방식 그대로" header to a course learner too; the content tells them to pick
+  하네스. Needs a course variant of that page (lab lane).
+- The quest never gates: the screen moves on without 퀘스트 받기.
+- Order is not graded: the fixed "순서를 보세요…" line is gone from the compare
+  feedback and the card says "넣을 네 조각 … (순서는 상관없어요)".
+- Copy-all shows for unordered checklists ("네 조각 한 번에 복사").
+- I2 takes an optional `rightLine` (types + validate); without it "맞아요.".
+- The `memo` option tags the sheet "가린 내 자료" (was "내 메모").
+- New content verified: M1.1 t1/t2 (I11 with example at 0 XP, I7 without an
+  answer), part "첫 시도", B1 `later` without hold, `none` account through to the
+  reward, reveal blocks. A learner past M1.1 shows 110 / 130; one mid-M1.1
+  resumes on t1; neither locks.
+- Long sample documents in I2 and the skip test fold to their first lines with
+  더 보기 (open after the pick).
+- Wording: "내 업무 조각 N개를 워크맵에 저장했어요", "업무 종류" in the export
+  and labels. **Kept:** the on-screen 씨앗 tag and the 영역 buttons, because the
+  new M1.3 text points at them by name ("화면에 '씨앗'이라고 표시된 줄",
+  "화면에는 '영역'이라고 나와요"); renaming needs a content change with it.
+
+### Not done
+
+- Keyboard behaviour is not verified on a real phone (headless Chrome has no
+  on-screen keyboard).
+- The skip test was not replayed (the test account had started missions); it
+  builds and shares the bar's styles.
+
+### New or changed Korean strings (for the owner's review)
+
+Action bar and navigation
+- `← 지도`
+- `저장하는 중…` · `저장` · `저장하고 다음` · `저장하고 보상 받기`
+- `<이름>하고 다음` with: `조각 저장`, `워크맵 저장`, `한 줄 저장`, `가르기 저장`,
+  `워크맵 제출`, `기록 다시 보내기`, `카드 저장`, `지어낸 것으로 표시`,
+  `N라운드 결과 저장`, `비교 저장`
+- `이 화면의 활동을 마치면 다음으로 가요.`
+- `표시한 다른 점 N개 · 4개부터 저장`
+- `N줄 · 목표 8~25줄` (was 12~25줄)
+
+Interactions
+- `지금은 이대로 계속할게요` · `이대로 계속해요. 준비되면 위에서 다시 골라도 돼요.`
+- `순서대로 한 번에 복사` · `네 조각 한 번에 복사`
+- `<파트> XP n / m` (replaces `n점` and `해보기 점수 n점 → XP는 최대 m까지 쌓여요.`)
+- `맞아요.` (scoring; was `맞아요. +10`)
+- `거기는 지어낸 곳이 아니에요. 재료에 없는 숫자가 들어간 문장을 다시 찾아보세요.`
+- `✓ 맞아요. 재료에 없는 문장이에요.`
+- `비워 두면 카드에는 '–'로 남아요.` (was `모르면 비워 둬도 돼요. 카드에는 '–'로 남아요.`)
+- `점수가 더 높은 줄이 아래에 있어요: 후보 N '…' n점. '↑ 위로'를 눌러 1번으로 올려 보세요. 이유가 있다면 그대로 둬도 제출할 수 있어요.`
+- `처리 줄 N개 · 후보 N개 중 N개 고름`
+- `보기` (compare toggle) · `더 보기` · `접기` · `한눈에 보기`
+- `30분` `1시간` `2시간` `4시간` `8시간` (hour chips) · `설문에서 답한 시간`
+- `시간까지 적힌 줄이 워크맵에 8줄보다 적게 저장돼 있어요. …` (was 12줄)
+- `내 업무 조각 N개를 워크맵에 저장했어요.` (was `워크맵 씨앗 N줄을 저장했어요.`)
+- `이미 끝낸 미션이에요. 여기서 저장하면 워크맵에 넣은 조각이 바뀌어요.`
+- `… 같은 일이 두 군데에 적혀 있는지 보세요.` (was 두 영역에)
+- `가린 내 자료 · …` (sheet tag; was `내 메모 · …`)
+- `퀘스트` (was `퀘스트 · 평소 방식/하네스`) · calendar: `퀘스트: <라벨>`,
+  `기록을 남길 때는 시작, 끝, 끊긴 횟수를 시간 기록에 적어요.`
+- Compare feedback: `고칠 점: 재료에 없는 숫자나 계획이 있으면 지우거나 [확인 필요]로 바꾸세요.` (the order line removed)
+- 2라운드 카드: `넣을 네 조각: 잘된 예시 · 양식 · 이번 주 재료 · 지시 한 줄 (순서는 상관없어요)` (was `넣는 순서: 1 잘된 예시 → …`)
+- Work map export header: `업무 종류` (was `영역`)
+
+Reward, map, cards
+- `레벨 전체 n / m XP` · big number `n / m XP`
+- `도구 카드예요. 이 미션에서 쓴 도구와 지킬 규칙을 적어 둔 카드로, 레벨 지도에 모여요.`
+- `배지예요. 이 미션에서 결과물을 남겼다는 표시로, 레벨 지도에 모여요.`
+- `도구 카드는 이 코스에서 쓰는 도구와 지킬 규칙을, 확인한 날짜와 함께 적어 둔 카드예요.`
+- `배지는 미션에서 결과물을 남겼다는 표시예요. 도구 카드는 코스에서 쓰는 도구와 지킬 규칙을 날짜와 함께 적어 둔 카드예요.`
+- `약 3분 · 한 번만 볼 수 있어요 · 미션을 시작하면 사라져요`
+- Level end: `레벨 N 완료. 이번 주에 바로 써 볼 수 있어요` · `이번 주에 할 일` ·
+  `지금 가진 것만으로 할 수 있어요.` ·
+  `이번 주에 '…'를 할 때 2라운드 카드를 꺼내세요. 예시, 양식, 재료, 지시 네 조각을 넣고, 지어낸 것을 확인하고, 남는 일을 직접 하면 돼요.`
+  (without a card: `… 네 조각을 다 넣어 보세요. …`) ·
+  `시간 기록은 선택이에요. 남길 때는 방식을 '하네스'로 고르세요. '전' 숫자는 워크맵에 적어 둔 시간이에요.`
+- Lab editor inside the course only: `다른 사람이 관리하는 일은 점수가 높아도 3번으로 내리고, 1번과 2번은 처음부터 끝까지 내가 맡은 일로 두세요.` (existing sentence, now shown alone)
