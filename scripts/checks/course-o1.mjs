@@ -254,12 +254,15 @@ try {
     // An expired and a revoked grant open nothing.
     const past = new Date(Date.now() - 86400000).toISOString();
     const older = new Date(Date.now() - 2 * 86400000).toISOString();
-    const dead = await admin.from("course_entitlement").insert([
-      { user_id: learner.id, courses: ["*"], source: "grant", note: "zz_check", starts_at: older, ends_at: past },
-      { user_id: learner.id, courses: ["*"], source: "grant", note: "zz_check", revoked_at: past },
-      { user_id: learner.id, courses: ["DOC"], source: "grant", note: "zz_check" },
-    ]);
-    if (dead.error) throw new Error(`dead grants: ${dead.error.message}`);
+    // One insert per row: a bulk insert sends null for the keys a row leaves out.
+    for (const row of [
+      { courses: ["*"], starts_at: older, ends_at: past },
+      { courses: ["*"], revoked_at: past },
+      { courses: ["DOC"] },
+    ]) {
+      const dead = await admin.from("course_entitlement").insert({ user_id: learner.id, source: "grant", note: "zz_check", ...row });
+      if (dead.error) throw new Error(`dead grants: ${dead.error.message}`);
+    }
     const still = await restRows(`course_content?select=mission_id&mission_id=in.(${IDS.join(",")})`, learner.token);
     check("expired, revoked and other-course grants open nothing", still.status === 200 && still.rows?.length === 0, still);
 
