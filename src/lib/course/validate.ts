@@ -393,7 +393,8 @@ function checkInteraction(w: Walk, i: Obj, path: string): void {
       return;
     }
     case "I2": {
-      c.keys(i, ["id", "type", "docs", "answer", "xp", "wrongLine", "chips", "own", "ask"], path);
+      c.keys(i, ["id", "type", "docs", "answer", "xp", "wrongLine", "rightLine", "chips", "own", "ask"], path);
+      c.str(i, "rightLine", path, { optional: true, max: 300 });
       // own: the two documents are the learner's pasted rounds (B1 비교); their
       // text stays in the browser, so the docs carry labels only.
       const own = c.bool(i, "own", path) === true;
@@ -553,13 +554,17 @@ function checkInteraction(w: Walk, i: Obj, path: string): void {
       return;
     }
     case "I11": {
-      c.keys(i, ["id", "type", "round", "steps", "minChars", "packText", "exampleText", "xp"], path);
+      c.keys(i, ["id", "type", "round", "steps", "minChars", "packText", "exampleText", "exampleTarget", "xp"], path);
       const round = i.round;
       if (round !== 1 && round !== 2) c.err(`${path}.round`, "must be 1 or 2");
       c.strArr(i, "steps", path, { min: 1, max: 10 });
       c.num(i, "minChars", path, { int: true, min: 0, max: 5000 });
       c.str(i, "packText", path, { optional: true, max: 8000 });
       c.str(i, "exampleText", path, { optional: true, max: 8000 });
+      c.str(i, "exampleTarget", path, { optional: true, max: 300 });
+      if (typeof i.exampleTarget === "string" && !(typeof i.exampleText === "string" && i.exampleText.includes(i.exampleTarget))) {
+        c.err(`${path}.exampleTarget`, "must be a substring of exampleText");
+      }
       checkItemXp(w, i, "xp", path, false);
       return;
     }

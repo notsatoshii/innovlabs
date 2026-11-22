@@ -10,8 +10,8 @@ import { candidateTotal, totals } from "@/lib/courses/work-map";
 import type { DrillDraft, Round2Card, WorkMapDraft } from "@/lib/courses/types";
 import type { RewardSlotKey } from "./types";
 
-/** The fixed order of the 2라운드 카드 (M1.2's demo; spine W1 0:17). */
-export const ROUND2_ORDER = "1 잘된 예시 → 2 양식 → 3 이번 주 재료 → 4 지시 한 줄";
+/** The four pieces of the 2라운드 카드 (M1.2's demo). The order is not graded (2026-11-22). */
+export const ROUND2_PIECES = "잘된 예시 · 양식 · 이번 주 재료 · 지시 한 줄 (순서는 상관없어요)";
 /** A card slot left empty, or the pack path's own slot (B1 on 해담리빙 재료). */
 export const CARD_EMPTY = "–";
 export const CARD_NEXT_WEEK = "다음 주 내 재료로";
@@ -32,7 +32,7 @@ function place(value: string, path: Round2Card["path"]): string {
 /** The card as lines (the screen shows them; the export joins them). */
 export function round2CardLines(card: Round2Card): { label: string; value: string }[] {
   return [
-    { label: "넣는 순서", value: ROUND2_ORDER },
+    { label: "넣을 네 조각", value: ROUND2_PIECES },
     { label: "지시 한 줄", value: card.instruction.trim() || CARD_EMPTY },
     { label: "잘된 예시가 있는 곳", value: place(card.exampleAt, card.path) },
     { label: "양식이 있는 곳", value: place(card.templateAt, card.path) },
@@ -43,13 +43,13 @@ export function round2CardText(card: Round2Card): string {
   return ["2라운드 카드", ...round2CardLines(card).map((l) => `${l.label}: ${l.value}`)].join("\n");
 }
 
-/** One row per line, tab-separated 영역 · 줄 · 시간 · 처리/판단, then the totals. */
+/** One row per line, tab-separated 업무 종류 · 줄 · 시간 · 처리/판단, then the totals. */
 export function workMapText(draft: WorkMapDraft, categoryLabel: (id: string) => string): string {
   const rows = draft.rows.filter((r) => r.task.trim());
   const t = totals(rows);
   return [
     "워크맵",
-    ["영역", "줄", "시간", "처리/판단"].join("\t"),
+    ["업무 종류", "줄", "시간", "처리/판단"].join("\t"),
     ...rows.map((r) => [categoryLabel(r.category), r.task.trim(), hours(r.hours), r.kind ? KIND_WORD[r.kind] : ""].join("\t")),
     "",
     `처리 ${hours(t.p_hours)}시간 · 판단 ${hours(t.t_hours)}시간`,

@@ -16,10 +16,20 @@ export function StepWrite({
   categories,
   draft,
   setDraft,
+  intro = true,
+  hintLabel = "진단 때 답한 시간",
+  hourChips,
 }: {
   categories: EditorCategory[];
   draft: WorkMapDraft;
   setDraft: SetWorkMap;
+  /** The lab's own intro text. The online course turns it off: its screen
+   *  already says it, and only the "잘 떠오르지 않을 때" tips stay. */
+  intro?: boolean;
+  /** What the survey hours are called (the online course says 설문). */
+  hintLabel?: string;
+  /** Quick picks for a row's weekly hours, next to the stepper (the online course). */
+  hourChips?: readonly number[];
 }) {
   // The row that was just added takes focus so the learner can keep typing.
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -80,21 +90,25 @@ export function StepWrite({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="nb-flat px-4 py-4 text-sm leading-relaxed">
-        <h2 className="mb-2 text-base font-extrabold">1. 업무 적기</h2>
-        <p>
-          진단 때 답한 업무 영역이 아래에 있어요. 영역마다 매주 실제로 하는 일을 한 줄에 하나씩
-          적어 주세요. 해당 없는 영역은 비워 두면 돼요.
-        </p>
-        <p className="mt-2">
-          <b>‘보고’</b>처럼 뭉뚱그리지 말고 <b>‘월요일 실적 숫자 취합하기’</b>처럼 무엇을 하는지
-          드러나게 적어요. 시간은 어림잡아도 괜찮아요. 정확한 숫자는 이번 주 시간 기록에서 나와요.
-        </p>
-        <p className="mt-2 text-gray-700">
-          다 적으면 보통 12~25줄, 합계는 주 25~50시간 사이에 들어와요. 위쪽 막대가 연두색이면 그
-          안이에요.
-        </p>
-        <details className="mt-3">
+      <section className={intro ? "nb-flat px-4 py-4 text-sm leading-relaxed" : "nb-flat px-4 py-1.5 text-sm leading-relaxed"}>
+        {intro && (
+          <>
+            <h2 className="mb-2 text-base font-extrabold">1. 업무 적기</h2>
+            <p>
+              진단 때 답한 업무 영역이 아래에 있어요. 영역마다 매주 실제로 하는 일을 한 줄에 하나씩
+              적어 주세요. 해당 없는 영역은 비워 두면 돼요.
+            </p>
+            <p className="mt-2">
+              <b>‘보고’</b>처럼 뭉뚱그리지 말고 <b>‘월요일 실적 숫자 취합하기’</b>처럼 무엇을 하는지
+              드러나게 적어요. 시간은 어림잡아도 괜찮아요. 정확한 숫자는 이번 주 시간 기록에서 나와요.
+            </p>
+            <p className="mt-2 text-gray-700">
+              다 적으면 보통 12~25줄, 합계는 주 25~50시간 사이에 들어와요. 위쪽 막대가 연두색이면 그
+              안이에요.
+            </p>
+          </>
+        )}
+        <details className={intro ? "mt-3" : ""}>
           <summary className="cursor-pointer py-1 font-bold underline underline-offset-4">
             잘 떠오르지 않을 때
           </summary>
@@ -136,7 +150,11 @@ export function StepWrite({
               <h3 className="text-[15px] font-extrabold leading-snug">{category.label}</h3>
             )}
             <p className="mt-1 text-xs text-gray-600">
-              {category.hint && <>진단 때 답한 시간: {category.hint} · </>}
+              {category.hint && (
+                <>
+                  {hintLabel}: {category.hint} ·{" "}
+                </>
+              )}
               지금 적은 시간: 주 {formatHours(written)}시간
             </p>
 
@@ -181,6 +199,23 @@ export function StepWrite({
                         지우기
                       </button>
                     </div>
+                    {hourChips && (
+                      <div className="mt-2 flex gap-1.5" role="group" aria-label={`${row.task.trim() || `업무 ${index + 1}`}: 시간 빠르게 고르기`}>
+                        {hourChips.map((h) => (
+                          <button
+                            key={h}
+                            type="button"
+                            aria-pressed={row.hours === h}
+                            onClick={() => updateRow(row.id, { hours: h })}
+                            className={`min-h-10 min-w-0 flex-1 whitespace-nowrap rounded-full border border-[var(--nb-line)] px-1 text-[13px] font-bold ${
+                              row.hours === h ? "nb-selected" : "bg-[var(--nb-paper)]"
+                            }`}
+                          >
+                            {h < 1 ? `${Math.round(h * 60)}분` : `${formatHours(h)}시간`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
