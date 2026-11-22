@@ -11,8 +11,14 @@
 // learner may pick the day they will do it next: 캘린더에 넣기 hands over an
 // .ics file (an all-day event with a 9:00 alarm) for their own calendar. The
 // app sends no reminders itself, so the line says the calendar does (NC-39).
+//
+// Coordinator pass 2026-11-22: the quest is never a gate. The screen is free
+// to move on without 퀘스트 받기 (the content says "눌러만 두어도 돼요"; the
+// server never needs an I8 for `done`), the header is the plain word 퀘스트
+// (no method name), and the calendar event carries the quest's own label, so
+// nothing here says "the old way" when the content asks for the new one.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { I8Timer as I8 } from "@/lib/course/types";
 import { Rich } from "./Blocks";
 import { NetLine, amountText, useAward, usePlayer, type InteractionProps } from "./context";
@@ -30,9 +36,9 @@ function icsText(text: string): string {
 }
 
 /** One all-day event on `day` with a 9:00 alarm, for the learner's own calendar. */
-export function questIcs(day: string, task: string, now: Date = new Date()): string {
+export function questIcs(day: string, label: string, now: Date = new Date()): string {
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const summary = task ? `평소 방식 퀘스트: '${task}' 시간 재기` : "평소 방식 퀘스트: 후보 1번 시간 재기";
+  const summary = `퀘스트: ${label.replace(/\*\*/g, "").replace(/\s+/g, " ").trim() || "이번 주 할 일"}`;
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -43,7 +49,7 @@ export function questIcs(day: string, task: string, now: Date = new Date()): str
     `DTSTART;VALUE=DATE:${icsDate(day)}`,
     `DTEND;VALUE=DATE:${icsDate(day, 1)}`,
     `SUMMARY:${icsText(summary)}`,
-    `DESCRIPTION:${icsText("평소처럼 하면서 타이머를 켜세요. 시작, 끝, 끊긴 횟수를 시간 기록에 남겨요.")}`,
+    `DESCRIPTION:${icsText("기록을 남길 때는 시작, 끝, 끊긴 횟수를 시간 기록에 적어요.")}`,
     "BEGIN:VALARM",
     "TRIGGER:PT9H",
     "ACTION:DISPLAY",
@@ -60,14 +66,8 @@ function todayIso(): string {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
 
-const METHOD_LABEL: Record<I8["method"], string> = {
-  before: "평소 방식",
-  harness: "하네스",
-  pipeline: "파이프라인",
-};
-
 export function I8Timer({ i, onDone }: InteractionProps<I8>) {
-  const { leaveTo, workMap, drillTask } = usePlayer();
+  const { leaveTo, workMap } = usePlayer();
   const { step, error, retry } = useAward();
   // Candidate #1's 얼마나 자주 score: 3 = weekly or more.
   const weekly = (workMap.draft.candidates[0]?.scores.recurs ?? 3) >= 3;
@@ -77,10 +77,15 @@ export function I8Timer({ i, onDone }: InteractionProps<I8>) {
   const [day, setDay] = useState("");
   const [icsDone, setIcsDone] = useState(false);
 
+  // Never a gate: the screen may move on whether or not the quest is taken.
+  useEffect(() => {
+    onDone();
+  }, [onDone]);
+
   const toCalendar = () => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
     try {
-      const blob = new Blob([questIcs(day, drillTask)], { type: "text/calendar;charset=utf-8" });
+      const blob = new Blob([questIcs(day, i.label)], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -114,7 +119,7 @@ export function I8Timer({ i, onDone }: InteractionProps<I8>) {
   return (
     <div className="c-quest">
       <div className="flex items-baseline justify-between gap-2">
-        <b className="c-display text-[18px]">퀘스트 · {METHOD_LABEL[i.method]}</b>
+        <b className="c-display text-[18px]">퀘스트</b>
         <span className="c-small">{weekly ? "이번 주" : "다음에 할 때"}</span>
       </div>
       <div className="text-[15px] font-bold">

@@ -5,7 +5,8 @@
 // record whichever format the learner took.
 //
 //   seed_rows            2–3 pieces of the Q8 task, each 처리/판단 → work_map draft rows
-//   work_map_rows        the lab's StepWrite (rows + hours), gate 12–25 rows, 25–50 h
+//   work_map_rows        the lab's StepWrite (rows + hours), gate 8–25 rows (the course
+//                        minimum; the cohort lab keeps its own rule), 25–50 h a nudge
 //   work_map_extra_row   one more row → work_map draft
 //   work_map_classify    the lab's StepClassify (P/T, mixed rows split)
 //   work_map_candidates  the lab's StepCandidates, then POST /api/artifacts/work-map
@@ -21,21 +22,38 @@
 // for a resend (no connection); when the draft did not save or the server
 // could not verify the step, the screen stays open and says why, with the
 // button to try again (review P0-1).
+//
+// Review fix pass 2026-11-22: every target hands its save step to the
+// player's sticky action bar (useScreenAction), so one tap saves and moves
+// on and no screen needs 저장 and then 다음. What is typed but not saved yet
+// is kept in this tab (useSessionDraft). The work map screens show their
+// counts as one line in the bar instead of a sticky panel over the editor.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { I9MyTask as I9 } from "@/lib/course/types";
 import type { ApiResult, DrillDraft, Round2Card, WorkMapDraft, WorkMapRow } from "@/lib/courses/types";
-import { COURSE_WORK_MAP_RULES, checkWorkMap, totals } from "@/lib/courses/work-map";
+import { COURSE_WORK_MAP_RULES, candidateTotal, checkWorkMap, totals } from "@/lib/courses/work-map";
 import { round2CardLines, round2CardText } from "@/lib/course/export";
 import { HoursStepper, ProblemList, SaveStatus } from "@/components/lab/inputs";
 import { DRILL_LIMITS, checkExtraCategories, formatHours, newId, writtenDifferences } from "@/components/lab/rules";
 import { StepCandidates } from "@/components/lab/work-map/StepCandidates";
 import { StepClassify } from "@/components/lab/work-map/StepClassify";
 import { StepWrite } from "@/components/lab/work-map/StepWrite";
-import { NetLine, amountText, materialChoice, retryable, useAward, usePlayer, type InteractionProps } from "./context";
+import { isSpotHit } from "@/lib/course/score";
+import {
+  NetLine,
+  amountText,
+  materialChoice,
+  retryable,
+  useAward,
+  usePlayer,
+  useScreenAction,
+  useSessionDraft,
+  type InteractionProps,
+} from "./context";
 import { CopyButton } from "./CopyButton";
-import { SpanDoc, type Segment } from "./SpanDoc";
+import { SpanDoc, squash, type Segment } from "./SpanDoc";
 
 /** A row names a task when it ends in a verb nominal (~하기, ~적기, …). */
 const VERB = /기$/;
@@ -66,6 +84,27 @@ export function I9MyTask(props: InteractionProps<I9>) {
 
 /** The online course's Work Map rules: no lock-outs (L1 review 2026-10-21). */
 const COURSE_RULES = COURSE_WORK_MAP_RULES;
+/** Rows with hours the course's work map step needs (the step route checks the same number). */
+const MIN_MAP_ROWS = 8;
+/** How the lab's row editor shows inside the course: the screen's own text
+ *  is the intro, the survey is called 설문, and hours have quick chips. */
+const COURSE_WRITE = { intro: false, hintLabel: "설문에서 답한 시간", hourChips: [0.5, 1, 2, 4, 8] } as const;
+
+/** The invented line of the built-in Round 2 example, when `round2` is that example (else null). */
+function exampleTarget(mission: { screens: { blocks: unknown[] }[] }, round2: string): string | null {
+  let found: string | null = null;
+  const walk = (blocks: unknown[]) => {
+    for (const b of blocks as { t: string; i?: { type: string; round?: number; exampleText?: string; exampleTarget?: string }; blocks?: unknown[] }[]) {
+      if (b.t === "fallback" && b.blocks) walk(b.blocks);
+      const it = b.t === "i" ? b.i : null;
+      if (it?.type === "I11" && it.round === 2 && it.exampleText && it.exampleTarget) {
+        if (squash(it.exampleText) === squash(round2)) found = it.exampleTarget;
+      }
+    }
+  };
+  for (const s of mission.screens) walk(s.blocks);
+  return found;
+}
 /** The 인수인계 테스트 line on the classify step (audience review #3). */
 const TEST_LINE = "이 일을 처음 온 동료에게 반나절 안에 인수인계할 수 있다면 처리예요.";
 
@@ -135,10 +174,11 @@ const SEED_PREFIX = "seed-";
 function SeedRows({ i, onDone }: InteractionProps<I9>) {
   const { workMap, seedCategory } = usePlayer();
   const existing = workMap.draft.rows.filter((r) => r.id.startsWith(SEED_PREFIX));
-  const [texts, setTexts] = useState<string[]>(() => [0, 1, 2].map((k) => existing[k]?.task ?? ""));
-  const [marks, setMarks] = useState<("p" | "j" | null)[]>(() =>
-    [0, 1, 2].map((k) => (existing[k]?.kind === "P" ? "p" : existing[k]?.kind === "T" ? "j" : null)),
-  );
+  const [form, setForm, clearForm] = useSessionDraft<{ texts: string[]; marks: ("p" | "j" | null)[] }>(i.id, () => ({
+    texts: [0, 1, 2].map((k) => existing[k]?.task ?? ""),
+    marks: [0, 1, 2].map((k) => (existing[k]?.kind === "P" ? "p" : existing[k]?.kind === "T" ? "j" : null)),
+  }));
+  const { texts, marks } = form;
   const f = useFinish(i, onDone, workMap);
   const { finished, paid } = f;
 
@@ -155,7 +195,7 @@ function SeedRows({ i, onDone }: InteractionProps<I9>) {
   const ok = !hint && filled.length >= 2;
   const allJudge = ok && filled.every(({ k }) => marks[k] === "j");
 
-  const save = () => {
+  const save = async (): Promise<boolean> => {
     const rows: WorkMapRow[] = filled.map(({ t, k }, n) => ({
       id: `${SEED_PREFIX}${n + 1}`,
       category: seedCategory,
@@ -168,12 +208,15 @@ function SeedRows({ i, onDone }: InteractionProps<I9>) {
       rows: [...rows, ...d.rows.filter((r) => !r.id.startsWith(SEED_PREFIX))],
       candidates: d.candidates.filter((c) => !c.rowId.startsWith(SEED_PREFIX) || rows.some((r) => r.id === c.rowId)),
     }));
-    void f.finish();
+    const saved = await f.finish();
+    if (saved) clearForm();
+    return saved;
   };
+  useScreenAction(i.id, finished ? null : { label: "조각 저장", ready: ok && !f.busy, run: save });
 
   return (
     <div className="flex flex-col gap-3">
-      <ReplayNote what="워크맵의 씨앗 줄" />
+      <ReplayNote what="워크맵에 넣은 조각" />
       {[0, 1, 2].map((k) => (
         <div key={k} className="c-row">
           <input
@@ -184,7 +227,7 @@ function SeedRows({ i, onDone }: InteractionProps<I9>) {
             disabled={finished}
             aria-label={`조각 ${k + 1}`}
             placeholder={`예: ${i.placeholders?.[k] ?? ""}${k === 2 ? " (선택)" : ""}`}
-            onChange={(e) => setTexts((prev) => prev.map((x, n) => (n === k ? e.target.value : x)))}
+            onChange={(e) => setForm((p) => ({ ...p, texts: p.texts.map((x, n) => (n === k ? e.target.value : x)) }))}
           />
           <div className="c-seg" role="group" aria-label={`조각 ${k + 1} 처리 또는 판단`}>
             {(["p", "j"] as const).map((m) => (
@@ -194,7 +237,7 @@ function SeedRows({ i, onDone }: InteractionProps<I9>) {
                 disabled={finished}
                 aria-pressed={marks[k] === m}
                 className={marks[k] === m ? `is-on is-${m}` : ""}
-                onClick={() => setMarks((prev) => prev.map((x, n) => (n === k ? m : x)))}
+                onClick={() => setForm((p) => ({ ...p, marks: p.marks.map((x, n) => (n === k ? m : x)) }))}
               >
                 {m === "p" ? "처리" : "판단"}
               </button>
@@ -213,12 +256,8 @@ function SeedRows({ i, onDone }: InteractionProps<I9>) {
           이유가 &apos;어려워서&apos;가 아니라 &apos;반복이라서&apos;라면 처리예요.
         </p>
       )}
-      {finished ? (
-        <p className="c-okline" role="status">{`워크맵 씨앗 ${filled.length}줄을 저장했어요.${amountText(paid)}`}</p>
-      ) : (
-        <button type="button" className="nb-btn nb-btn-white c-btn" disabled={!ok || f.busy} onClick={save}>
-          {f.busy ? "저장하는 중…" : "조각 저장"}
-        </button>
+      {finished && (
+        <p className="c-okline" role="status">{`내 업무 조각 ${filled.length}개를 워크맵에 저장했어요.${amountText(paid)}`}</p>
       )}
       <FinishLines f={f} />
     </div>
@@ -240,16 +279,29 @@ function MapRows({ i, onDone }: InteractionProps<I9>) {
   const n = named.length - bad.length;
 
   const lines: string[] = [];
-  if (n < 10) lines.push("업무가 너무 크게 적혔어요. '회의'는 '상태 공유 회의'와 '결정 회의'로 나눠 보세요.");
-  else if (n < 12) lines.push("한두 줄만 더요. 어제 오후에 한 일 중 빠진 게 없는지 보세요.");
+  if (n < MIN_MAP_ROWS - 2) lines.push("업무가 너무 크게 적혔어요. '회의'는 '상태 공유 회의'와 '결정 회의'로 나눠 보세요.");
+  else if (n < MIN_MAP_ROWS) lines.push("한두 줄만 더요. 어제 오후에 한 일 중 빠진 게 없는지 보세요.");
   else if (n > 25) lines.push("조금 합쳐도 돼요. 같은 목적의 줄은 하나로요.");
-  if (n >= 12 && total < 25) {
+  if (n >= MIN_MAP_ROWS && total < 25) {
     lines.push(`시간을 더해 보니 ${formatHours(total)}시간이에요. 일주일치가 아니에요. 줄마다 시간을 한 번 더 보세요.`);
   }
-  if (total > 50) lines.push(`${formatHours(total)}시간이에요. 겹쳐 적힌 줄이 있을 거예요. 같은 일이 두 영역에 있는지 보세요.`);
-  // The gate is 12 to 25 rows with hours; the hour totals above are nudges
-  // that never block (L1 review 2026-10-21).
-  const ok = withHours.length >= 12 && withHours.length <= 25 && bad.length === 0;
+  if (total > 50) lines.push(`${formatHours(total)}시간이에요. 겹쳐 적힌 줄이 있을 거예요. 같은 일이 두 군데에 적혀 있는지 보세요.`);
+  // The gate is 8 to 25 rows with hours (the step route checks the same
+  // minimum); the hour totals above are nudges that never block (L1 review
+  // 2026-10-21).
+  const ok = withHours.length >= MIN_MAP_ROWS && withHours.length <= 25 && bad.length === 0;
+  const noHours = named.length - bad.length - withHours.length;
+  useScreenAction(
+    i.id,
+    finished
+      ? null
+      : {
+          label: "워크맵 저장",
+          ready: ok && !f.busy,
+          status: `${n}줄 · 목표 ${MIN_MAP_ROWS}~25줄${noHours > 0 ? ` · 시간 없음 ${noHours}줄` : ""}`,
+          run: f.finish,
+        },
+  );
 
   return (
     <div className="c-embed">
@@ -257,13 +309,11 @@ function MapRows({ i, onDone }: InteractionProps<I9>) {
       <div className="flex justify-end">
         <SaveStatus state={saveState} problem={saveProblem} onRetry={retrySave} />
       </div>
-      <StepWrite categories={categories} draft={draft} setDraft={setDraft} />
-      <div className="nb-flat c-sticky flex flex-col gap-1.5 px-4 py-3 text-sm" role="status">
+      <StepWrite categories={categories} draft={draft} setDraft={setDraft} {...COURSE_WRITE} />
+      <div className="nb-flat flex flex-col gap-1.5 px-4 py-3 text-sm" role="status" data-c-anchor>
         <p className="font-bold">
-          {n}줄 · 목표 12~25줄
-          {named.length - bad.length - withHours.length > 0 && (
-            <span className="c-small"> · 시간 없음 {named.length - bad.length - withHours.length}줄</span>
-          )}
+          {n}줄 · 목표 {MIN_MAP_ROWS}~25줄
+          {noHours > 0 && <span className="c-small"> · 시간 없음 {noHours}줄</span>}
         </p>
         {bad.length > 0 && (
           <p className="c-hint">
@@ -276,18 +326,7 @@ function MapRows({ i, onDone }: InteractionProps<I9>) {
             {l}
           </p>
         ))}
-        {finished ? (
-          <p className="c-okline">{`워크맵을 저장했어요.${amountText(paid)}`}</p>
-        ) : (
-          <button
-            type="button"
-            className="nb-btn nb-btn-white c-btn"
-            disabled={!ok || f.busy}
-            onClick={() => void f.finish()}
-          >
-            {f.busy ? "저장하는 중…" : "워크맵 저장"}
-          </button>
-        )}
+        {finished && <p className="c-okline">{`워크맵을 저장했어요.${amountText(paid)}`}</p>}
       </div>
       <FinishLines f={f} />
     </div>
@@ -298,18 +337,20 @@ function MapRows({ i, onDone }: InteractionProps<I9>) {
 
 function ExtraRow({ i, onDone }: InteractionProps<I9>) {
   const { workMap, categories } = usePlayer();
-  const [task, setTask] = useState("");
-  const [hours, setHours] = useState(1);
-  const [category, setCategory] = useState(categories[0]?.id ?? "a");
-  const [tried, setTried] = useState(false);
+  const [form, setForm, clearForm] = useSessionDraft<{ task: string; hours: number; category: string }>(i.id, () => ({
+    task: "",
+    hours: 1,
+    category: categories[0]?.id ?? "a",
+  }));
+  const { task, hours, category } = form;
+  const tried = task.trim().length >= 4;
   // The row once added; a retry after a failed save must not add it twice.
   const [addedId, setAddedId] = useState<string | null>(null);
   const f = useFinish(i, onDone, workMap);
   const { finished, paid } = f;
 
-  const add = () => {
-    setTried(true);
-    if (!validTask(task) || !(hours > 0)) return;
+  const add = async (): Promise<boolean> => {
+    if (!validTask(task) || !(hours > 0)) return false;
     const id = addedId ?? newId("r");
     setAddedId(id);
     workMap.setDraft((d: WorkMapDraft) => ({
@@ -319,8 +360,14 @@ function ExtraRow({ i, onDone }: InteractionProps<I9>) {
         { id, category, task: task.trim(), hours, kind: d.rows.find((r) => r.id === id)?.kind ?? null },
       ],
     }));
-    void f.finish();
+    const saved = await f.finish();
+    if (saved) clearForm();
+    return saved;
   };
+  useScreenAction(
+    i.id,
+    finished ? null : { label: "한 줄 저장", ready: validTask(task) && hours > 0 && !f.busy, run: add },
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -332,7 +379,7 @@ function ExtraRow({ i, onDone }: InteractionProps<I9>) {
         disabled={finished}
         placeholder={i.placeholders?.[0] ?? "~하기"}
         aria-label="더할 업무"
-        onChange={(e) => setTask(e.target.value)}
+        onChange={(e) => setForm((p) => ({ ...p, task: e.target.value }))}
       />
       <div className="flex flex-wrap items-center gap-3">
         <select
@@ -340,8 +387,8 @@ function ExtraRow({ i, onDone }: InteractionProps<I9>) {
           style={{ width: "auto", flex: 1 }}
           value={category}
           disabled={finished}
-          aria-label="영역"
-          onChange={(e) => setCategory(e.target.value)}
+          aria-label="업무 종류"
+          onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
         >
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -349,20 +396,14 @@ function ExtraRow({ i, onDone }: InteractionProps<I9>) {
             </option>
           ))}
         </select>
-        <HoursStepper value={hours} onChange={setHours} label="일주일 시간" />
+        <HoursStepper value={hours} onChange={(h) => setForm((p) => ({ ...p, hours: h }))} label="일주일 시간" />
       </div>
       {tried && !validTask(task) && (
         <p className="c-hint" role="status">
           {ROW_ERR}
         </p>
       )}
-      {finished ? (
-        <p className="c-okline" role="status">{`한 줄 더했어요.${amountText(paid)}`}</p>
-      ) : (
-        <button type="button" className="c-sbtn is-pri self-start" disabled={f.busy} onClick={add}>
-          {addedId ? "다시 저장" : "줄 더하기"}
-        </button>
-      )}
+      {finished && <p className="c-okline" role="status">{`한 줄 더했어요.${amountText(paid)}`}</p>}
       <FinishLines f={f} />
     </div>
   );
@@ -379,6 +420,8 @@ function Classify({ i, onDone }: InteractionProps<I9>) {
   const left = draft.rows.filter((r) => r.kind !== "P" && r.kind !== "T").length;
   const ok = draft.rows.length > 0 && left === 0;
   const t = totals(draft.rows);
+  const status = left > 0 ? `${left}줄 남았어요` : `처리 ${formatHours(t.p_hours)}시간 · 판단 ${formatHours(t.t_hours)}시간`;
+  useScreenAction(i.id, finished ? null : { label: "가르기 저장", ready: ok && !f.busy, status, run: f.finish });
 
   return (
     <div className="c-embed">
@@ -393,22 +436,9 @@ function Classify({ i, onDone }: InteractionProps<I9>) {
         onGoWrite={() => router.push("/app/course/m/M1.3")}
         testLine={TEST_LINE}
       />
-      <div className="nb-flat c-sticky flex flex-col gap-1.5 px-4 py-3 text-sm" role="status">
-        <p className="font-bold">
-          {left > 0 ? `${left}줄 남았어요` : `처리 ${formatHours(t.p_hours)}시간 · 판단 ${formatHours(t.t_hours)}시간`}
-        </p>
-        {finished ? (
-          <p className="c-okline">{`가르기를 저장했어요.${amountText(paid)}`}</p>
-        ) : (
-          <button
-            type="button"
-            className="nb-btn nb-btn-white c-btn"
-            disabled={!ok || f.busy}
-            onClick={() => void f.finish()}
-          >
-            {f.busy ? "저장하는 중…" : "저장"}
-          </button>
-        )}
+      <div className="nb-flat flex flex-col gap-1.5 px-4 py-3 text-sm" role="status" data-c-anchor>
+        <p className="font-bold">{status}</p>
+        {finished && <p className="c-okline">{`가르기를 저장했어요.${amountText(paid)}`}</p>}
       </div>
       <FinishLines f={f} />
     </div>
@@ -439,7 +469,13 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
   const scored = draft.candidates.filter((c) => c.scores.recurs !== null);
   const noWeekly = scored.length > 0 && scored.length === draft.candidates.length && !scored.some((c) => c.scores.recurs === 3);
 
-  const send = async () => {
+  // The card says the highest score goes first: a warning, never a block.
+  const byId = new Map(draft.rows.map((r) => [r.id, r]));
+  const totalsByRank = draft.candidates.map((c) => candidateTotal(c.scores));
+  const top = totalsByRank.every((v) => v !== null) && totalsByRank.length > 1 ? Math.max(...(totalsByRank as number[])) : null;
+  const higher = top !== null && (totalsByRank[0] as number) < top ? totalsByRank.findIndex((v) => v === top) : -1;
+
+  const send = async (): Promise<boolean> => {
     setSubmit({ kind: "sending" });
     await workMap.settle();
     let res: Response | null = null;
@@ -455,8 +491,7 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
     const result = res ? ((await res.json().catch(() => null)) as ApiResult<unknown> | null) : null;
     if (res?.ok && result?.ok) {
       setSubmit({ kind: "done" });
-      void f.finish();
-      return;
+      return f.finish();
     }
     // The step is verified against this submission, so without it the
     // mission cannot end: every failure keeps the button (review P0-1).
@@ -471,7 +506,16 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
             : "지금은 제출하지 못했어요. 워크맵은 저장돼 있어요. 잠시 뒤 다시 제출해 주세요.",
       problems: result && !result.ok ? (result.problems ?? []) : [],
     });
+    return false;
   };
+  useScreenAction(
+    i.id,
+    f.finished
+      ? null
+      : submit.kind === "done"
+        ? { label: "기록 다시 보내기", ready: !f.busy, run: f.finish }
+        : { label: "워크맵 제출", ready: errors.length === 0 && submit.kind !== "sending", run: send },
+  );
 
   return (
     <div className="c-embed">
@@ -481,7 +525,7 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
       </div>
       {adding && (
         <>
-          <StepWrite categories={categories} draft={draft} setDraft={setDraft} />
+          <StepWrite categories={categories} draft={draft} setDraft={setDraft} {...COURSE_WRITE} />
           <StepClassify
             categories={categories}
             draft={draft}
@@ -497,7 +541,15 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
         onGoClassify={() => router.push("/app/course/m/M1.4")}
         firstNote="후보 1번은 자주 하는 일이 좋아요. 매주 하는 일이 가장 좋고, 2주나 한 달에 한 번 하는 일도 돼요. 더 드문 일은 '비정기'로 두고, 다음에 할 때 타이머로 재요."
         rules={COURSE_RULES}
+        compact
       />
+      {higher > 0 && submit.kind !== "done" && (
+        <p className="c-warn" role="status">
+          점수가 더 높은 줄이 아래에 있어요: 후보 {higher + 1} &apos;
+          {byId.get(draft.candidates[higher].rowId)?.task.trim() || "이름 없는 업무"}&apos; {top}점. &apos;↑ 위로&apos;를 눌러
+          1번으로 올려 보세요. 이유가 있다면 그대로 둬도 제출할 수 있어요.
+        </p>
+      )}
       {noWeekly && !tripUsed && submit.kind !== "done" && (
         <button
           type="button"
@@ -515,28 +567,13 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
           줄 더하기로 돌아가기
         </button>
       )}
-      <section className="nb-card flex flex-col gap-3 px-4 py-4">
+      <section className="nb-card flex flex-col gap-3 px-4 py-4" data-c-anchor>
         {submit.kind === "done" ? (
-          <>
-            <p className="nb-flat bg-[var(--nb-lime)] px-3 py-2.5 text-[15px] font-extrabold" role="status">
-              워크맵을 제출했어요.{amountText(paid)}
-            </p>
-            {!f.finished && !f.busy && (
-              <button type="button" className="nb-btn nb-btn-white c-btn" onClick={() => void f.finish()}>
-                기록 다시 보내기
-              </button>
-            )}
-          </>
+          <p className="nb-flat bg-[var(--nb-lime)] px-3 py-2.5 text-[15px] font-extrabold" role="status">
+            워크맵을 제출했어요.{amountText(paid)}
+          </p>
         ) : (
           <>
-            <button
-              type="button"
-              className="nb-btn nb-btn-primary c-btn"
-              disabled={errors.length > 0 || submit.kind === "sending"}
-              onClick={() => void send()}
-            >
-              {submit.kind === "sending" ? "제출하는 중…" : submit.kind === "failed" ? "다시 제출하기" : "워크맵 제출하기"}
-            </button>
             {submit.kind === "failed" && (
               <div role="alert" className="text-sm text-red-700">
                 <p className="font-bold">{submit.message}</p>
@@ -572,8 +609,8 @@ function Candidates({ i, onDone }: InteractionProps<I9>) {
 const PACK_TASK = "연습용 자료 묶음";
 /** The sheet run on candidate #2 is tagged (L1.md B1 S1). */
 const CANDIDATE2_TAG = "후보 2번";
-/** The sheet run on own notes from a personal account (B1 data check). */
-const MEMO_TAG = "내 메모";
+/** The sheet run on a personal account: own work with names and numbers masked, or own notes (B1 data check). */
+const MEMO_TAG = "가린 내 자료";
 const MIN_LEFT = 6;
 
 type DrillField = "invention" | "leftForHuman";
@@ -618,14 +655,16 @@ function useDrillSheet(i: I9, onDone: () => void, field: DrillField) {
   const other: DrillField = field === "invention" ? "leftForHuman" : "invention";
   const diffsMissing = writtenDifferences(drill.draft).length < DRILL_LIMITS.minDifferences;
 
-  const save = async (value: string) => {
-    const next = withTask({ ...drill.draft, [field]: value.trim() });
-    drill.setDraft(next);
+  const save = async (value: string): Promise<boolean> => {
+    // From the stored draft, not this render's copy: the action bar may save
+    // the other field a moment before this one.
+    let next = withTask({ ...drill.draft, [field]: value.trim() });
+    drill.setDraft((d: DrillDraft) => (next = withTask({ ...d, [field]: value.trim() })));
     if (!next[other].trim()) {
       // The other field is still to come; this one is in the drill draft.
       setFinished(true);
       onDone();
-      return;
+      return true;
     }
     setSubmit({ kind: "sending" });
     await drill.settle();
@@ -651,8 +690,9 @@ function useDrillSheet(i: I9, onDone: () => void, field: DrillField) {
       if (r.ok || retryable(r.error)) {
         setFinished(true);
         onDone();
+        return true;
       }
-      return;
+      return false;
     }
     setSubmit({
       kind: "failed",
@@ -665,6 +705,7 @@ function useDrillSheet(i: I9, onDone: () => void, field: DrillField) {
             : "지금은 비교표를 보내지 못했어요. 적은 내용은 저장돼 있어요. 잠시 뒤 다시 눌러 주세요.",
       problems: result && !result.ok ? (result.problems ?? []) : [],
     });
+    return false;
   };
 
   return { save, submit, paid, finished, diffsMissing, error: award.error, retry: award.retry };
@@ -726,21 +767,43 @@ function SheetStatus({ sheet }: { sheet: ReturnType<typeof useDrillSheet> }) {
 }
 
 function Invention({ i, onDone }: InteractionProps<I9>) {
-  const { local, drill } = usePlayer();
-  const [value, setValue] = useState(drill.draft.invention);
+  const { local, drill, mission } = usePlayer();
+  const [value, setValue, clearValue] = useSessionDraft<string>(i.id, () => drill.draft.invention);
   const [chosen, setChosen] = useState<number | null>(null);
   const [hint, setHint] = useState(false);
+  const [miss, setMiss] = useState(false);
   const sheet = useDrillSheet(i, onDone, "invention");
   const round2 = local.rounds[2];
   const locked = sheet.finished || sheet.submit.kind === "sending";
   // The sheet goes in from here when the line for a person is already saved.
   const blockedByDiffs = !!drill.draft.leftForHuman.trim() && sheet.diffsMissing;
+  // Round 2 is the built-in example: its invented line is known, so the mark
+  // is checked against it, as M1.2 checks the same document (review fix pass
+  // 2026-11-22). A learner's own output has no known answer: any mark counts.
+  const known = round2 ? exampleTarget(mission, round2) : null;
 
   const tap = (seg: Segment) => {
     if (locked) return;
     setChosen(seg.index);
+    setMiss(false);
     setValue(seg.text.trim().slice(0, DRILL_LIMITS.invention));
   };
+
+  const mark = async (): Promise<boolean> => {
+    if (known && !isSpotHit(value, known)) {
+      setMiss(true);
+      return false;
+    }
+    const saved = await sheet.save(value);
+    if (saved) clearValue();
+    return saved;
+  };
+  useScreenAction(
+    i.id,
+    sheet.finished
+      ? null
+      : { label: "지어낸 것으로 표시", ready: !!value.trim() && !locked && !blockedByDiffs, run: mark },
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -764,8 +827,16 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
         disabled={locked}
         aria-label="지어낸 것"
         placeholder={round2 ? "문장을 누르면 여기에 들어와요" : (i.placeholders?.[0] ?? "재료에 없는 숫자, 날짜, 계획")}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => {
+          setMiss(false);
+          setValue(e.target.value);
+        }}
       />
+      {miss && !locked && (
+        <div className="c-fb is-no" role="status">
+          거기는 지어낸 곳이 아니에요. 재료에 없는 숫자가 들어간 문장을 다시 찾아보세요.
+        </div>
+      )}
       {!locked && !hint && (
         <button type="button" className="c-sbtn self-start" onClick={() => setHint(true)}>
           못 찾겠어요
@@ -779,17 +850,10 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
         </div>
       )}
       {blockedByDiffs && !locked && <DiffFallback />}
-      {sheet.finished ? (
-        <p className="c-okline" role="status">{`✓ 표시했어요.${amountText(sheet.paid)}`}</p>
-      ) : (
-        <button
-          type="button"
-          className="c-sbtn is-pri self-start"
-          disabled={!value.trim() || locked || blockedByDiffs}
-          onClick={() => void sheet.save(value)}
-        >
-          지어낸 것으로 표시
-        </button>
+      {sheet.finished && (
+        <p className="c-okline" role="status">
+          {`${known ? "✓ 맞아요. 재료에 없는 문장이에요." : "✓ 표시했어요."}${amountText(sheet.paid)}`}
+        </p>
       )}
       <SheetStatus sheet={sheet} />
     </div>
@@ -798,11 +862,22 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
 
 function LeftForHuman({ i, onDone }: InteractionProps<I9>) {
   const { drill } = usePlayer();
-  const [value, setValue] = useState(drill.draft.leftForHuman);
+  const [value, setValue, clearValue] = useSessionDraft<string>(i.id, () => drill.draft.leftForHuman);
   const sheet = useDrillSheet(i, onDone, "leftForHuman");
   const locked = sheet.finished || sheet.submit.kind === "sending";
   // The sheet goes in from here when the invention is already marked.
   const blockedByDiffs = !!drill.draft.invention.trim() && sheet.diffsMissing;
+  const save = async (): Promise<boolean> => {
+    const saved = await sheet.save(value);
+    if (saved) clearValue();
+    return saved;
+  };
+  useScreenAction(
+    i.id,
+    sheet.finished
+      ? null
+      : { label: "한 줄 저장", ready: value.trim().length >= MIN_LEFT && !locked && !blockedByDiffs, run: save },
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -817,18 +892,7 @@ function LeftForHuman({ i, onDone }: InteractionProps<I9>) {
         onChange={(e) => setValue(e.target.value)}
       />
       {blockedByDiffs && !locked && <DiffFallback />}
-      {sheet.finished ? (
-        <p className="c-okline" role="status">{`✓ 저장했어요.${amountText(sheet.paid)}`}</p>
-      ) : (
-        <button
-          type="button"
-          className="c-sbtn is-pri self-start"
-          disabled={value.trim().length < MIN_LEFT || locked || blockedByDiffs}
-          onClick={() => void sheet.save(value)}
-        >
-          {sheet.submit.kind === "sending" ? "저장하는 중…" : "저장"}
-        </button>
-      )}
+      {sheet.finished && <p className="c-okline" role="status">{`✓ 저장했어요.${amountText(sheet.paid)}`}</p>}
       <SheetStatus sheet={sheet} />
     </div>
   );
@@ -878,9 +942,15 @@ function Round2CardStep({ i, onDone }: InteractionProps<I9>) {
           ? "own"
           : ""
     : (saved?.path ?? "");
-  const [instruction, setInstruction] = useState(saved?.instruction || i.prefill || "");
-  const [exampleAt, setExampleAt] = useState(saved?.exampleAt ?? "");
-  const [templateAt, setTemplateAt] = useState(saved?.templateAt ?? "");
+  const [form, setForm, clearForm] = useSessionDraft<{ instruction: string; exampleAt: string; templateAt: string }>(
+    i.id,
+    () => ({
+      instruction: saved?.instruction || i.prefill || "",
+      exampleAt: saved?.exampleAt ?? "",
+      templateAt: saved?.templateAt ?? "",
+    }),
+  );
+  const { instruction, exampleAt, templateAt } = form;
   const f = useFinish(i, onDone, drill);
   const { finished, busy } = f;
   const card: Round2Card = {
@@ -891,10 +961,13 @@ function Round2CardStep({ i, onDone }: InteractionProps<I9>) {
   };
   const ok = !final || card.instruction.length >= 4;
 
-  const save = () => {
+  const save = async (): Promise<boolean> => {
     drill.setDraft((d: DrillDraft) => ({ ...d, card }));
-    void f.finish();
+    const stored = await f.finish();
+    if (stored) clearForm();
+    return stored;
   };
+  useScreenAction(i.id, finished ? null : { label: "카드 저장", ready: ok && !busy, run: save });
 
   if (finished) {
     return (
@@ -921,7 +994,7 @@ function Round2CardStep({ i, onDone }: InteractionProps<I9>) {
             rows={3}
             maxLength={DRILL_LIMITS.cardInstruction}
             value={instruction}
-            onChange={(e) => setInstruction(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, instruction: e.target.value }))}
           />
           <div className="c-acts">
             <CopyButton text={instruction.trim()} label="지시 한 줄 복사" failText="위 칸을 길게 눌러 복사하세요" />
@@ -941,7 +1014,7 @@ function Round2CardStep({ i, onDone }: InteractionProps<I9>) {
         value={exampleAt}
         aria-label="잘된 예시가 있는 곳"
         placeholder={`예: ${i.placeholders?.[0] ?? "지난주 주간보고 파일"}`}
-        onChange={(e) => setExampleAt(e.target.value)}
+        onChange={(e) => setForm((p) => ({ ...p, exampleAt: e.target.value }))}
       />
       {final && (
         <>
@@ -955,17 +1028,14 @@ function Round2CardStep({ i, onDone }: InteractionProps<I9>) {
             maxLength={DRILL_LIMITS.cardPlace}
             value={templateAt}
             placeholder={`예: ${i.placeholders?.[1] ?? "팀 공유 폴더의 주간보고 양식"}`}
-            onChange={(e) => setTemplateAt(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, templateAt: e.target.value }))}
           />
           {path === "pack" && (
             <p className="c-small">해담리빙 재료로 했다면 비워 둬도 돼요. 카드에는 &apos;다음 주 내 재료로&apos;라고 남아요.</p>
           )}
         </>
       )}
-      {path !== "pack" && <p className="c-small">모르면 비워 둬도 돼요. 카드에는 &apos;–&apos;로 남아요.</p>}
-      <button type="button" className="nb-btn nb-btn-white c-btn" disabled={!ok || busy} onClick={save}>
-        {busy ? "저장하는 중…" : "카드 저장"}
-      </button>
+      {path !== "pack" && <p className="c-small">비워 두면 카드에는 &apos;–&apos;로 남아요.</p>}
       <FinishLines f={f} />
     </div>
   );
