@@ -7,7 +7,7 @@
 //   I9 seed_rows             the work_map draft has >= 2 rows with a task
 //   I9 work_map_rows         >= 8 rows with a task and hours > 0 (the course minimum since the
 //                            2026-11-22 review; the cohort lab keeps its own rule)
-//   I9 work_map_extra_row    >= 13 rows with a task
+//   I9 work_map_extra_row    >= 9 rows with a task (one past the work_map_rows minimum)
 //   I9 work_map_classify     >= 1 row and none left unmarked or M (mixed rows split)
 //   I9 work_map_candidates   a work_map_submitted event since the mission opened
 //   I9 drill_*               a drill_completed event since the mission opened

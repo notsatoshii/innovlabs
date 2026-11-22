@@ -408,3 +408,43 @@ Reward, map, cards
   (without a card: `… 네 조각을 다 넣어 보세요. …`) ·
   `시간 기록은 선택이에요. 남길 때는 방식을 '하네스'로 고르세요. '전' 숫자는 워크맵에 적어 둔 시간이에요.`
 - Lab editor inside the course only: `다른 사람이 관리하는 일은 점수가 높아도 3번으로 내리고, 1번과 2번은 처음부터 끝까지 내가 맡은 일로 두세요.` (existing sentence, now shown alone)
+
+### Code review fixes 2026-11-22
+
+A review of `82635b1..HEAD` said "fix first". Each finding was checked against
+the code first.
+
+- **B1 invention, example round (must fix):** after two wrong marks on the
+  built-in example the invented line is highlighted and put in the field, so
+  the learner can always go on. The "다 봤는데 지어낸 게 없어요" reveal right
+  after the step is hidden when the answer is known (MissionPlayer drops it).
+  The step still pays 40 XP on the example round (product call, kept).
+- **Stale `course_local` keys (must fix):** `checkLocalPatch` now drops a key
+  the mission no longer has (a slip without an ordered I10, an unknown choice
+  id or option, a round with no I11) and lists it in `dropped`; only a
+  malformed value (wrong type, over the cap) is a 422. A body of only stale
+  keys stores nothing and answers 200. The player no longer sends a slip when
+  the mission has no ordered checklist. Self test and `course-o1.mjs` updated.
+- **Hold choices:** the server now stores a `hold` option as a branch pick.
+  The player already keeps it on purpose ("지금은 이대로 계속할게요" restores
+  after a reload through `keptHold`), so the server was the side that was wrong.
+- **Double tap on the action bar:** a ref lock covers the whole tap and stays
+  on for 400 ms after a screen change, so the second tap of a double tap never
+  moves past the new screen.
+- **`/app/lab/time-log?method=`:** the plain page's form opens on that method
+  (with a note when it is not 기존 방식); `from=week3` and `from=baseline` keep
+  their own.
+- **Bottom padding:** `.c-root` with an action bar gets 3rem more bottom
+  padding, so a status line over the button never hides the screen's last line.
+- **Step route comment:** `work_map_extra_row` is 9 rows (was documented as 13).
+- **Skipped, not real:** the work map's 10-row warning. It is the cohort lab's
+  rule; the course's rules (`candidates: "flex"`) return before it, so a course
+  learner never sees it (the self test asserts that).
+- Two self-test checks that lagged this branch were updated (the unordered
+  card wording and the dotted bar key). The self test passes 189/189.
+
+New Korean strings (for the owner's review)
+- `여기예요. 표시한 문장의 숫자는 재료에 없어요.` /
+  `아래 칸에 넣어 뒀어요. ‘지어낸 것으로 표시’를 누르면 다음으로 넘어가요.`
+- Time log, opened with `?method=harness|pipeline`:
+  `미션에서 연 기록이라 ‘<방식>’ 방식으로 열어 뒀어요. 다르게 했다면 바꿔 주세요.`

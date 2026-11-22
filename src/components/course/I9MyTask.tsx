@@ -91,7 +91,7 @@ const MIN_MAP_ROWS = 8;
 const COURSE_WRITE = { intro: false, hintLabel: "설문에서 답한 시간", hourChips: [0.5, 1, 2, 4, 8] } as const;
 
 /** The invented line of the built-in Round 2 example, when `round2` is that example (else null). */
-function exampleTarget(mission: { screens: { blocks: unknown[] }[] }, round2: string): string | null {
+export function exampleTarget(mission: { screens: { blocks: unknown[] }[] }, round2: string): string | null {
   let found: string | null = null;
   const walk = (blocks: unknown[]) => {
     for (const b of blocks as { t: string; i?: { type: string; round?: number; exampleText?: string; exampleTarget?: string }; blocks?: unknown[] }[]) {
@@ -772,6 +772,8 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [hint, setHint] = useState(false);
   const [miss, setMiss] = useState(false);
+  // Wrong marks on the example; after two the invented line is shown.
+  const [misses, setMisses] = useState(0);
   const sheet = useDrillSheet(i, onDone, "invention");
   const round2 = local.rounds[2];
   const locked = sheet.finished || sheet.submit.kind === "sending";
@@ -781,6 +783,9 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
   // is checked against it, as M1.2 checks the same document (review fix pass
   // 2026-11-22). A learner's own output has no known answer: any mark counts.
   const known = round2 ? exampleTarget(mission, round2) : null;
+  // Two misses on the example: the line is highlighted and put in the field,
+  // so the learner can always go on (code review 2026-11-22).
+  const revealed = !!known && misses >= 2;
 
   const tap = (seg: Segment) => {
     if (locked) return;
@@ -791,7 +796,13 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
 
   const mark = async (): Promise<boolean> => {
     if (known && !isSpotHit(value, known)) {
+      const n = misses + 1;
+      setMisses(n);
       setMiss(true);
+      if (n >= 2) {
+        setChosen(null);
+        setValue(known.slice(0, DRILL_LIMITS.invention));
+      }
       return false;
     }
     const saved = await sheet.save(value);
@@ -812,7 +823,9 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
           text={round2}
           label="2라운드 결과. 문장을 누르면 아래 칸에 들어가요"
           onTap={tap}
-          classOf={(seg) => (seg.index === chosen ? "is-chosen" : "")}
+          classOf={(seg) =>
+            revealed && known && seg.text.includes(known) ? "is-hit" : seg.index === chosen ? "is-chosen" : ""
+          }
         />
       ) : (
         <p className="c-small">
@@ -832,12 +845,19 @@ function Invention({ i, onDone }: InteractionProps<I9>) {
           setValue(e.target.value);
         }}
       />
-      {miss && !locked && (
+      {miss && !locked && !revealed && (
         <div className="c-fb is-no" role="status">
           거기는 지어낸 곳이 아니에요. 재료에 없는 숫자가 들어간 문장을 다시 찾아보세요.
         </div>
       )}
-      {!locked && !hint && (
+      {revealed && !locked && (
+        <div className="c-fb" role="status">
+          여기예요. 표시한 문장의 숫자는 재료에 없어요.
+          <br />
+          아래 칸에 넣어 뒀어요. ‘지어낸 것으로 표시’를 누르면 다음으로 넘어가요.
+        </div>
+      )}
+      {!locked && !hint && !revealed && (
         <button type="button" className="c-sbtn self-start" onClick={() => setHint(true)}>
           못 찾겠어요
         </button>

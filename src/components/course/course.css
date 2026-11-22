@@ -294,6 +294,12 @@
   .c-actionbar.is-kb {
     display: none;
   }
+  /* The page's bottom padding is sized for the tab bar; the action bar can be
+     taller (a status line over the button), so the last lines of a screen
+     stay above it (code review 2026-11-22). */
+  .c-root:has(> .c-actionbar) {
+    padding-bottom: 3rem;
+  }
   .c-actionbar-in {
     display: flex;
     flex-direction: column;

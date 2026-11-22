@@ -54,6 +54,7 @@ import {
   type ScreenAction,
 } from "./context";
 import { InteractionView } from "./InteractionView";
+import { exampleTarget } from "./I9MyTask";
 import { MoaSprite, preloadMoaSheets } from "./MoaSprite";
 import { RewardScreen, type LevelEnd, type LevelProgress } from "./RewardScreen";
 import { useKeyboardOpen } from "./useKeyboardOpen";
@@ -156,6 +157,9 @@ export default function MissionPlayer(props: MissionPlayerProps) {
   // Save steps the open own-work interactions handed the action bar.
   const [actions, setActions] = useState<Readonly<Record<string, ScreenAction>>>({});
   const [acting, setActing] = useState(false);
+  // Set from the first tap on the bar until its work is over, and for a
+  // moment after a screen change, so a double tap never skips a screen.
+  const tapLock = useRef(false);
   // The screen on which a tap on the bar found a step still open.
   const [nudgeAt, setNudgeAt] = useState<number | null>(null);
   const keyboard = useKeyboardOpen();
@@ -198,6 +202,10 @@ export default function MissionPlayer(props: MissionPlayerProps) {
   const localRef = useRef<LocalState>(local);
   const localDirty = useRef(false);
   const localSaving = useRef<Promise<boolean> | null>(null);
+  const hasOrdered = useMemo(
+    () => screens.some((s) => interactionsOf(s.blocks).some((it) => it.type === "I10" && !!it.ordered)),
+    [screens],
+  );
 
   /** Sends the current screen state to course_local; true when it is stored. */
   const saveLocal = useCallback(async (): Promise<boolean> => {
@@ -212,7 +220,8 @@ export default function MissionPlayer(props: MissionPlayerProps) {
         missionId: props.mission.id,
         ...(Object.keys(rounds).length > 0 ? { rounds } : {}),
         ...(Object.keys(cur.choices).length > 0 ? { choices: cur.choices } : {}),
-        ...(cur.slip ? { slip: true } : {}),
+        // A slip kept from a mission that no longer has an ordered checklist is not sent.
+        ...(cur.slip && hasOrdered ? { slip: true } : {}),
       };
       if (Object.keys(body).length === 1) return true;
       const run = postJson<{ updatedAt: string }>("/api/course/local", body).then((res) => {
@@ -226,7 +235,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
       if (!stored) return false;
     }
     return stored;
-  }, [props.mission.id]);
+  }, [props.mission.id, hasOrdered]);
 
   useEffect(() => {
     const savedLocal = readSession<LocalState>(localKey(props.mission.id));
@@ -401,7 +410,10 @@ export default function MissionPlayer(props: MissionPlayerProps) {
   // Blocks with `if` follow the learner's choices on this mission (B1's data check).
   // Lines an interaction prints itself, and pack documents its checklist
   // already shows, are not printed twice.
-  const shownBlocks = screen ? withoutEchoes(visibleBlocks(screen.blocks, local.choices), ownMaterial(local)) : [];
+  const shownBlocks = withoutKnownReveal(
+    screen ? withoutEchoes(visibleBlocks(screen.blocks, local.choices), ownMaterial(local)) : [],
+    local.rounds[2] ? exampleTarget(mission, local.rounds[2]) : null,
+  );
   const pending = interactionsOf(shownBlocks).filter((it) => !done.has(it.id));
   // A reaction belongs to the screen it happened on; otherwise 모아 thinks
   // while the screen still has steps open, and rests when it has none.
@@ -416,6 +428,12 @@ export default function MissionPlayer(props: MissionPlayerProps) {
       // Older browsers: no scroll reset.
     }
     screenRef.current?.focus({ preventScroll: true });
+    // The second tap of a double tap lands on the new screen's bar: ignored.
+    tapLock.current = true;
+    const t = window.setTimeout(() => {
+      tapLock.current = false;
+    }, 400);
+    return () => window.clearTimeout(t);
   }, [index]);
 
   const next = () => {
@@ -507,7 +525,18 @@ export default function MissionPlayer(props: MissionPlayerProps) {
 
   /** One tap: save every step that can be saved, then move on when nothing is left open. */
   const onPrimary = async () => {
-    if (acting) return;
+    if (acting || tapLock.current) return;
+    tapLock.current = true;
+    let moved = false;
+    try {
+      moved = await primary();
+    } finally {
+      // After a move the screen-change effect frees the bar a moment later.
+      if (!moved) tapLock.current = false;
+    }
+  };
+  /** True when it moved to the next screen. */
+  const primary = async (): Promise<boolean> => {
     const saved = new Set<string>();
     if (readyNow.length > 0) {
       setActing(true);
@@ -516,7 +545,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
         if (!ok) {
           setActing(false);
           scrollToStep(it.id);
-          return;
+          return false;
         }
         saved.add(it.id);
       }
@@ -525,10 +554,11 @@ export default function MissionPlayer(props: MissionPlayerProps) {
     const open = pending.filter((it) => !saved.has(it.id));
     if (open.length === 0) {
       next();
-      return;
+      return true;
     }
     setNudgeAt(index);
     scrollToStep(open[0].id);
+    return false;
   };
 
   return (
@@ -723,4 +753,18 @@ function EndPending({
     );
   }
   return null;
+}
+
+/**
+ * B1's "다 봤는데 지어낸 게 없어요" reveal (the reveal right after the
+ * invention step) is dropped when the pasted Round 2 is the built-in example:
+ * that example has a known invented line (code review 2026-11-22).
+ */
+function withoutKnownReveal(blocks: Block[], known: string | null): Block[] {
+  if (!known) return blocks;
+  return blocks.filter((b, k) => {
+    if (b.t !== "reveal") return true;
+    const prev = blocks[k - 1];
+    return !(prev && prev.t === "i" && prev.i.type === "I9" && prev.i.target === "drill_invention");
+  });
 }
