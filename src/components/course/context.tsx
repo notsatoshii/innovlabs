@@ -14,7 +14,7 @@
 // outbox is sent again on 다시 보내기, when the connection comes back, on each
 // new screen, and before the mission's end (review P0-1).
 
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DraftHandle } from "@/components/lab/useDraft";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import type { DrillDraft, WorkMapDraft } from "@/lib/courses/types";
@@ -117,7 +117,7 @@ export function retryable(e: CallError): boolean {
 /** What the server could not verify for an own-work step (step route `problems`). */
 const PROBLEM_TEXT: Record<string, string> = {
   seed_rows_too_few: "조각이 워크맵에 아직 저장되지 않았어요. 조각을 2개 이상 적고 다시 저장해 주세요.",
-  work_map_rows_too_few: "시간까지 적힌 줄이 워크맵에 12줄보다 적게 저장돼 있어요. 줄과 시간을 확인하고 다시 저장해 주세요.",
+  work_map_rows_too_few: "시간까지 적힌 줄이 워크맵에 8줄보다 적게 저장돼 있어요. 줄과 시간을 확인하고 다시 저장해 주세요.",
   work_map_extra_row_too_few: "더한 줄이 워크맵에 아직 저장되지 않았어요. 한 번 더 더해 주세요.",
   work_map_classify_empty: "워크맵에 저장된 줄이 없어요. 미션 1.3에서 줄을 먼저 적어 주세요.",
   work_map_classify_unmarked: "처리나 판단을 고르지 않은 줄이 남아 있어요. 섞임인 줄은 둘로 쪼개 주세요.",
@@ -184,6 +184,25 @@ export interface PlayerApi {
   leaveTo: (href: string) => Promise<void>;
   /** 모아 reacts to an answer the learner just gave: nod when right, wince when wrong. */
   react: (ok: boolean) => void;
+  /** XP per part as the server paid it (the one number the interactions show). */
+  parts: Record<XpPart, { got: number; cap: number }>;
+  /** An interaction's save step for the sticky action bar (useScreenAction); null removes it. */
+  setAction: (id: string, action: ScreenAction | null) => void;
+}
+
+/**
+ * What an own-work interaction hands the player's sticky action bar, so one
+ * tap saves and moves on (review fix pass 2026-11-22). `run` resolves true
+ * when the interaction is done (recorded, or waiting in the outbox).
+ */
+export interface ScreenAction {
+  /** Noun phrase that takes 하고: "조각 저장", "워크맵 제출". */
+  label: string;
+  /** The step can be saved now. */
+  ready: boolean;
+  /** One short line above the button (the work map's row count). */
+  status?: string;
+  run: () => Promise<boolean>;
 }
 
 export const PlayerContext = createContext<PlayerApi | null>(null);
@@ -263,6 +282,69 @@ export function useAward() {
   const shown: CallError | null = error && retryable(error) ? (waiting ? error : null) : error;
 
   return { answer, step, stepResult, error: shown, failed: shown !== null, retry };
+}
+
+/**
+ * Registers this interaction's save step with the sticky action bar while it
+ * is open (`action` null once it is finished). The bar always calls the
+ * latest `run`.
+ */
+export function useScreenAction(id: string, action: ScreenAction | null): void {
+  const { setAction } = usePlayer();
+  const runRef = useRef<ScreenAction["run"] | null>(null);
+  useLayoutEffect(() => {
+    runRef.current = action ? action.run : null;
+  });
+  const active = action !== null;
+  const label = action?.label ?? "";
+  const ready = action?.ready ?? false;
+  const status = action?.status;
+  useEffect(() => {
+    setAction(
+      id,
+      active
+        ? { label, ready, status, run: () => (runRef.current ? runRef.current() : Promise.resolve(false)) }
+        : null,
+    );
+  }, [id, active, label, ready, status, setAction]);
+  useEffect(() => () => setAction(id, null), [id, setAction]);
+}
+
+/**
+ * Text typed but not saved yet, kept in this tab (sessionStorage) so a reload
+ * loses nothing. Starts from `initial`, takes the tab's copy after mount (the
+ * server render cannot see sessionStorage), and `clear` drops the copy once
+ * the step is saved.
+ */
+export function useSessionDraft<T>(key: string, initial: T | (() => T)) {
+  const { missionId } = usePlayer();
+  const full = `c-draft:${missionId}:${key}`;
+  const [value, setValue] = useState<T>(initial);
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+  });
+  useEffect(() => {
+    const kept = readSession<{ v: T }>(full);
+    if (!kept || typeof kept !== "object" || !("v" in kept)) return;
+    const v = kept.v;
+    if (typeof v !== typeof latest.current || Array.isArray(v) !== Array.isArray(latest.current) || v === null) return;
+    queueMicrotask(() => {
+      latest.current = v;
+      setValue(v);
+    });
+  }, [full]);
+  const set = useCallback(
+    (next: T | ((prev: T) => T)) => {
+      const v = typeof next === "function" ? (next as (prev: T) => T)(latest.current) : next;
+      latest.current = v;
+      writeSession(full, { v });
+      setValue(v);
+    },
+    [full],
+  );
+  const clear = useCallback(() => writeSession(full, null), [full]);
+  return [value, set, clear] as const;
 }
 
 /** The line under an interaction whose call failed: why, and 다시 보내기 when a resend can help. */

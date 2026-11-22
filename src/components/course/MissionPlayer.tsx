@@ -18,6 +18,13 @@
 // copy in sessionStorage with the outbox, so a reload before a save landed
 // loses nothing (review P1-8); a failed save is sent again when the
 // connection comes back and before the mission's end.
+//
+// The primary button lives in a bar fixed to the bottom of the screen (the
+// app's tab bar is hidden inside a mission; review fix pass 2026-11-22), so
+// it is always in reach: 다음 when the screen is done, "저장하고 다음" when an
+// own-work step can be saved (one tap saves and moves on), and on the reward
+// the next mission. While something on the screen is still open, a tap on it
+// scrolls to that step. The bar steps aside while the keyboard is open.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -27,12 +34,13 @@ import type { DrillDraft, WorkMapDraft } from "@/lib/courses/types";
 import { liveSlots, resolveSlots, visibleBlocks, type LiveValues } from "@/lib/course/fill";
 import { useDraft } from "@/components/lab/useDraft";
 import type { EditorCategory } from "@/components/lab/work-map/types";
-import { Blocks, interactionsOf, packsOf } from "./Blocks";
+import { Blocks, interactionsOf, packsOf, withoutEchoes } from "./Blocks";
 import { MediaCard } from "./MediaCard";
 import {
   EMPTY_LOCAL,
   NetLine,
   PlayerContext,
+  ownMaterial,
   pendingKey,
   postJson,
   readSession,
@@ -43,10 +51,12 @@ import {
   type LocalState,
   type Pending,
   type PlayerApi,
+  type ScreenAction,
 } from "./context";
 import { InteractionView } from "./InteractionView";
 import { MoaSprite, preloadMoaSheets } from "./MoaSprite";
 import { RewardScreen, type LevelEnd, type LevelProgress } from "./RewardScreen";
+import { useKeyboardOpen } from "./useKeyboardOpen";
 import { useReducedMotion } from "./useReducedMotion";
 
 export interface MissionPlayerProps {
@@ -143,6 +153,24 @@ export default function MissionPlayer(props: MissionPlayerProps) {
   // Bumped when browser-only state came back after a reload: the screen
   // remounts so its interactions start from it.
   const [restored, setRestored] = useState(0);
+  // Save steps the open own-work interactions handed the action bar.
+  const [actions, setActions] = useState<Readonly<Record<string, ScreenAction>>>({});
+  const [acting, setActing] = useState(false);
+  // The screen on which a tap on the bar found a step still open.
+  const [nudgeAt, setNudgeAt] = useState<number | null>(null);
+  const keyboard = useKeyboardOpen();
+
+  const setAction = useCallback((id: string, action: ScreenAction | null) => {
+    setActions((prev) => {
+      if (!action) {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return { ...prev, [id]: action };
+    });
+  }, []);
 
   const packs = useMemo(() => {
     const out: Record<string, string> = {};
@@ -364,12 +392,16 @@ export default function MissionPlayer(props: MissionPlayerProps) {
     alreadyDone: props.alreadyDone,
     leaveTo,
     react,
+    parts,
+    setAction,
   };
 
   const onEnd = index >= screens.length;
   const screen = onEnd ? null : screens[index];
   // Blocks with `if` follow the learner's choices on this mission (B1's data check).
-  const shownBlocks = screen ? visibleBlocks(screen.blocks, local.choices) : [];
+  // Lines an interaction prints itself, and pack documents its checklist
+  // already shows, are not printed twice.
+  const shownBlocks = screen ? withoutEchoes(visibleBlocks(screen.blocks, local.choices), ownMaterial(local)) : [];
   const pending = interactionsOf(shownBlocks).filter((it) => !done.has(it.id));
   // A reaction belongs to the screen it happened on; otherwise 모아 thinks
   // while the screen still has steps open, and rests when it has none.
@@ -411,7 +443,11 @@ export default function MissionPlayer(props: MissionPlayerProps) {
   }, []);
 
   const renderInteraction = useCallback(
-    (block: Extract<Block, { t: "i" }>) => <InteractionView i={block.i} onDone={() => markDone(block.i.id)} />,
+    (block: Extract<Block, { t: "i" }>) => (
+      <div data-iid={block.i.id} className="c-iwrap">
+        <InteractionView i={block.i} onDone={() => markDone(block.i.id)} />
+      </div>
+    ),
     [markDone],
   );
 
@@ -439,6 +475,62 @@ export default function MissionPlayer(props: MissionPlayerProps) {
 
   const stepNo = Math.min(index, screens.length) + 1;
 
+  // --- The action bar ---
+  const nextLabel = screen ? (screen.next ?? (index === last ? "보상 받기" : "다음")) : "";
+  const readyNow = pending.filter((it) => actions[it.id]?.ready);
+  const blocked = pending.length > 0 && readyNow.length === 0;
+  const barLabel = acting
+    ? "저장하는 중…"
+    : pending.length === 0 || blocked
+      ? nextLabel
+      : readyNow.length < pending.length
+        ? readyNow.length === 1
+          ? actions[readyNow[0].id].label
+          : "저장"
+        : pending.length === 1
+          ? `${actions[pending[0].id].label}하고 ${nextLabel}`
+          : `저장하고 ${nextLabel}`;
+  const barStatus =
+    pending.map((it) => actions[it.id]?.status).find((line) => !!line) ??
+    (blocked && nudgeAt === index ? "이 화면의 활동을 마치면 다음으로 가요." : null);
+
+  /** Brings an open step into view: its own status panel when it has one. */
+  const scrollToStep = (id: string) => {
+    const wrap = [...document.querySelectorAll<HTMLElement>("[data-iid]")].find((el) => el.dataset.iid === id);
+    const el = wrap?.querySelector<HTMLElement>("[data-c-anchor]") ?? wrap;
+    try {
+      el?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    } catch {
+      el?.scrollIntoView();
+    }
+  };
+
+  /** One tap: save every step that can be saved, then move on when nothing is left open. */
+  const onPrimary = async () => {
+    if (acting) return;
+    const saved = new Set<string>();
+    if (readyNow.length > 0) {
+      setActing(true);
+      for (const it of readyNow) {
+        const ok = await actions[it.id].run();
+        if (!ok) {
+          setActing(false);
+          scrollToStep(it.id);
+          return;
+        }
+        saved.add(it.id);
+      }
+      setActing(false);
+    }
+    const open = pending.filter((it) => !saved.has(it.id));
+    if (open.length === 0) {
+      next();
+      return;
+    }
+    setNudgeAt(index);
+    scrollToStep(open[0].id);
+  };
+
   return (
     <PlayerContext.Provider value={api}>
       <div className="c-root">
@@ -454,7 +546,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
         <div className="nb-card c-player">
           <div className="c-top">
             <Link href="/app/course" className="c-back" aria-label="레벨 지도로">
-              ←
+              ← 지도
             </Link>
             <div className="c-rail" aria-hidden>
               {screens.map((_, k) => (
@@ -494,18 +586,14 @@ export default function MissionPlayer(props: MissionPlayerProps) {
           >
             {screen ? (
               <>
-                {screen.media && <MediaCard media={screen.media} />}
-                <Blocks blocks={shownBlocks} renderInteraction={renderInteraction} />
-                <div className="c-next">
-                  <button
-                    type="button"
-                    className="nb-btn nb-btn-primary c-btn"
-                    disabled={pending.length > 0}
-                    onClick={next}
-                  >
-                    {screen.next ?? (index === last ? "보상 받기" : "다음")}
-                  </button>
-                </div>
+                {screen.media && (
+                  <MediaCard media={screen.media} summary={shownBlocks.some((b) => b.t === "fallback")} />
+                )}
+                <Blocks
+                  blocks={shownBlocks}
+                  renderInteraction={renderInteraction}
+                  foldFallback={!!screen.media && !screen.media.src && !!screen.media.alt}
+                />
               </>
             ) : finished ? (
               <RewardScreen
@@ -518,6 +606,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
                 nextMission={props.nextMission}
                 levelEnd={props.levelEnd}
                 reduced={reduced}
+                barHoldsNext
                 saved={{
                   workMap: workMap.draft,
                   drill: drill.draft,
@@ -537,6 +626,40 @@ export default function MissionPlayer(props: MissionPlayerProps) {
             )}
           </section>
         </div>
+        {(screen || finished) && (
+          <div className={`c-actionbar${keyboard ? " is-kb" : ""}`}>
+            <div className="c-actionbar-in">
+              {screen ? (
+                <>
+                  {barStatus && (
+                    <p className="c-actionbar-status" role="status">
+                      {barStatus}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="nb-btn nb-btn-primary c-btn"
+                    aria-disabled={blocked || acting}
+                    onClick={() => void onPrimary()}
+                  >
+                    {barLabel}
+                  </button>
+                </>
+              ) : props.nextMission ? (
+                <Link
+                  href={`/app/course/m/${encodeURIComponent(props.nextMission.id)}`}
+                  className="nb-btn nb-btn-primary c-btn"
+                >
+                  다음 미션: {props.nextMission.title}
+                </Link>
+              ) : (
+                <Link href="/app/course" className="nb-btn nb-btn-primary c-btn">
+                  레벨 지도로
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </PlayerContext.Provider>
   );

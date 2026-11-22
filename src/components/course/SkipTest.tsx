@@ -27,7 +27,9 @@ import { neutralLine } from "@/lib/course/score";
 import { Blocks, interactionsOf } from "./Blocks";
 import { SortDeck } from "./I1Sort";
 import { MediaCard } from "./MediaCard";
-import { SpanDoc, squash, type Segment } from "./SpanDoc";
+import { PastedText } from "./PastedText";
+import { FOLD_CHARS } from "./I2Pick";
+import { Fold, SpanDoc, squash, type Segment } from "./SpanDoc";
 import { useReducedMotion } from "./useReducedMotion";
 
 /** Wall clock, outside render (the clock state is set from timers and handlers only). */
@@ -192,7 +194,7 @@ export default function SkipTest({
       <div className="nb-card c-player">
         <div className="c-top">
           <Link href="/app/course" className="c-back" aria-label="레벨 지도로">
-            ←
+            ← 지도
           </Link>
           <div className="c-rail" aria-hidden>
             {screens.map((_, k) => (
@@ -219,20 +221,6 @@ export default function SkipTest({
                 </p>
               )}
               <Blocks blocks={screen.blocks} renderInteraction={renderInteraction} />
-              {inter.length === 0 && (
-                <div className="c-next">
-                  <button
-                    type="button"
-                    className="nb-btn nb-btn-primary c-btn"
-                    onClick={() => {
-                      if (!startedAt) start();
-                      advance();
-                    }}
-                  >
-                    {index === 0 && !startedAt && runningFor !== null ? "이어서 보기" : (screen.next ?? (startedAt ? "다음" : "시작"))}
-                  </button>
-                </div>
-              )}
             </>
           ) : (
             <ResultView
@@ -249,6 +237,23 @@ export default function SkipTest({
           )}
         </section>
       </div>
+      {/* The primary button stays in reach at the bottom (the app's tab bar is hidden here). */}
+      {screen && inter.length === 0 && (
+        <div className="c-actionbar">
+          <div className="c-actionbar-in">
+            <button
+              type="button"
+              className="nb-btn nb-btn-primary c-btn"
+              onClick={() => {
+                if (!startedAt) start();
+                advance();
+              }}
+            >
+              {index === 0 && !startedAt && runningFor !== null ? "이어서 보기" : (screen.next ?? (startedAt ? "다음" : "시작"))}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -290,9 +295,11 @@ function TestPick({ i, onPick }: { i: Extract<Interaction, { type: "I2" | "I6" |
         (i as I2).docs.map((d) => (
           <div key={d.v} className="flex flex-col gap-1.5">
             <div className="c-doclab">{d.label}</div>
-            <pre className="c-doc" tabIndex={0}>
-              {d.text}
-            </pre>
+            <Fold long={d.text.length > FOLD_CHARS}>
+              <div className="c-doc" tabIndex={0}>
+                <PastedText text={d.text} />
+              </div>
+            </Fold>
           </div>
         ))}
       <div className="c-opts" role="group">

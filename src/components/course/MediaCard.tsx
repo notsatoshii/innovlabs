@@ -5,8 +5,20 @@
 
 import type { Media } from "@/lib/course/types";
 
-export function MediaCard({ media }: { media: Media }) {
-  if (!media.src) return null;
+export function MediaCard({ media, summary = false }: { media: Media; summary?: boolean }) {
+  // Not produced yet. A screen that carries a text version of the media (a
+  // fallback block) shows the Korean alt as a short card and folds the text
+  // version under it (review fix pass 2026-11-22). Other screens show
+  // nothing: there the alt would give away the step's answer.
+  if (!media.src) {
+    if (!summary || !media.alt) return null;
+    return (
+      <div className="c-mediacard">
+        <span className="c-mediacard-k">한눈에 보기</span>
+        <p>{media.alt}</p>
+      </div>
+    );
+  }
   const alt = media.alt ?? "";
   if (media.kind === "screenshot") {
     // eslint-disable-next-line @next/next/no-img-element -- content assets come from the CDN as-is

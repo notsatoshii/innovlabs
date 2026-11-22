@@ -5,7 +5,11 @@
 import { Fragment, type ReactNode } from "react";
 import { COACH_NAME, withCoachName } from "@/lib/course/coach";
 import type { Block, ToolCard } from "@/lib/course/types";
+import { PastedText, ROW_RE } from "./PastedText";
 import { PJBar } from "./PJBar";
+
+/** The seam's own instruction line (Seam prints it; a content block saying the same is dropped). */
+export const SEAM_HINT = "막대를 끌어서, 처리가 판단으로 바뀌는 곳에 놓으세요. 틈을 눌러도 돼요.";
 
 /** "**a**\nb" → <b>a</b><br/>b. An unpaired ** is shown as typed. */
 export function Rich({ text }: { text: string }) {
@@ -33,9 +37,13 @@ function boldParts(line: string): ReactNode[] {
 export function Blocks({
   blocks,
   renderInteraction,
+  foldFallback = false,
 }: {
   blocks: Block[];
   renderInteraction: (block: Extract<Block, { t: "i" }>, index: number) => ReactNode;
+  /** The screen's media is not produced yet and its alt text is shown as a
+   *  card: the longer text version folds under its label. */
+  foldFallback?: boolean;
 }) {
   return (
     <>
@@ -75,9 +83,9 @@ export function Blocks({
             return (
               <div key={index} className="flex flex-col gap-1.5">
                 {block.label && <div className="c-doclab">{block.label}</div>}
-                <pre className="c-doc" tabIndex={0}>
-                  {withCoachName(block.text)}
-                </pre>
+                <div className="c-doc" tabIndex={0}>
+                  <PastedText text={withCoachName(block.text)} />
+                </div>
               </div>
             );
           case "coach":
@@ -94,9 +102,16 @@ export function Blocks({
             return (
               <details key={index} className="c-details">
                 <summary>{block.label}</summary>
-                <p className="c-p mt-2">
-                  <Rich text={block.text} />
-                </p>
+                {/* A source document with a pipe table shows it as a table. */}
+                {ROW_RE.test(block.text.split("\n").find((l) => l.includes("|")) ?? "") ? (
+                  <div className="c-doc">
+                    <PastedText text={withCoachName(block.text)} />
+                  </div>
+                ) : (
+                  <p className="c-p mt-2">
+                    <Rich text={block.text} />
+                  </p>
+                )}
               </details>
             );
           case "bar":
@@ -104,10 +119,21 @@ export function Blocks({
           case "tool":
             return <ToolCardView key={index} card={block} />;
           case "fallback":
-            return (
+            // The text version of media that is not produced yet: folded under
+            // its label when the alt card above already says the gist.
+            return foldFallback ? (
+              <details key={index} className="c-details c-fallback">
+                <summary>{block.label}</summary>
+                <div className="c-fallback-body">
+                  <Blocks blocks={block.blocks} renderInteraction={renderInteraction} />
+                </div>
+              </details>
+            ) : (
               <div key={index} className="c-fallback">
                 <div className="c-lab">{block.label}</div>
-                <Blocks blocks={block.blocks} renderInteraction={renderInteraction} />
+                <div className="c-fallback-body">
+                  <Blocks blocks={block.blocks} renderInteraction={renderInteraction} />
+                </div>
               </div>
             );
           case "i":
@@ -145,6 +171,7 @@ export function ToolCardView({ card }: { card: ToolCard }) {
           부록 {y}-{m}
         </span>
       </div>
+      <p className="c-small">도구 카드는 이 코스에서 쓰는 도구와 지킬 규칙을, 확인한 날짜와 함께 적어 둔 카드예요.</p>
       <p className="c-tool-rule">
         <Rich text={card.rule} />
       </p>
@@ -172,6 +199,38 @@ export function ToolCardView({ card }: { card: ToolCard }) {
       <p className="c-tool-date">{dateKo(card.asof)} 기준이에요. 바뀔 수 있어요.</p>
     </section>
   );
+}
+
+const squashed = (text: string) => text.replace(/\s+/g, "");
+
+/**
+ * Pure: the blocks without what an interaction on the same screen already
+ * shows (review fix pass 2026-11-22): a text line equal to the interaction's
+ * own instruction (the seam's hint, an I7's "(2개 선택)"), and a pack document
+ * that the screen's checklist shows under 재료 보기. With own material the
+ * checklist shows no pack, so the documents stay as the worked example.
+ */
+export function withoutEchoes(blocks: Block[], ownMaterial: boolean): Block[] {
+  const echoes = new Set<string>();
+  const packs = new Set<string>();
+  for (const it of interactionsOf(blocks)) {
+    if (it.type === "seam") echoes.add(squashed(SEAM_HINT));
+    if (it.type === "I7") {
+      const need = Array.isArray(it.answer) && it.answer.length > 1 ? it.answer.length : (it.pick ?? 1);
+      if (need > 1) echoes.add(squashed(`(${need}개 선택)`));
+    }
+    if (it.type === "I10" && !ownMaterial) for (const item of it.items) if (item.packId) packs.add(item.packId);
+  }
+  if (echoes.size === 0 && packs.size === 0) return blocks;
+  const walk = (list: Block[]): Block[] =>
+    list
+      .filter((b) => {
+        if ((b.t === "p" || b.t === "small") && echoes.has(squashed(b.text))) return false;
+        if (b.t === "doc" && b.packId && packs.has(b.packId)) return false;
+        return true;
+      })
+      .map((b) => (b.t === "fallback" ? { ...b, blocks: walk(b.blocks) } : b));
+  return walk(blocks);
 }
 
 /** Every interaction on a screen, including any inside a fallback block. */
