@@ -53,16 +53,16 @@ export function SortDeck({
 }: InteractionProps<I1> & { test?: SortTest; reduced?: boolean }) {
   // The skip test renders outside a MissionPlayer: no context there.
   return test ? (
-    <Deck i={i} onDone={onDone} test={test} reduced={!!reducedProp} caps={null} award={null} react={null} />
+    <Deck i={i} onDone={onDone} test={test} reduced={!!reducedProp} parts={null} award={null} react={null} />
   ) : (
     <ScoredDeck i={i} onDone={onDone} />
   );
 }
 
 function ScoredDeck({ i, onDone }: InteractionProps<I1>) {
-  const { caps, reduced, react } = usePlayer();
+  const { parts, reduced, react } = usePlayer();
   const award = useAward();
-  return <Deck i={i} onDone={onDone} reduced={reduced} caps={caps} award={award} react={react} />;
+  return <Deck i={i} onDone={onDone} reduced={reduced} parts={parts} award={award} react={react} />;
 }
 
 function Deck({
@@ -70,13 +70,14 @@ function Deck({
   onDone,
   test,
   reduced,
-  caps,
+  parts,
   award,
   react,
 }: InteractionProps<I1> & {
   test?: SortTest;
   reduced: boolean;
-  caps: Record<string, number> | null;
+  /** XP per part as the server paid it; null in the skip test. */
+  parts: Record<string, { got: number; cap: number }> | null;
   award: ReturnType<typeof useAward> | null;
   /** 모아's nod or wince; null in the skip test. */
   react: ((ok: boolean) => void) | null;
@@ -86,7 +87,6 @@ function Deck({
   );
   const [idx, setIdx] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [pts, setPts] = useState(0);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(() => new Set());
   const [fb, setFb] = useState<{ cls: string; text: string }>({ cls: "", text: i.intro ?? "" });
   const [flying, setFlying] = useState<-1 | 0 | 1 | null>(null);
@@ -155,12 +155,10 @@ function Deck({
       if (ok) {
         const s = first ? streak + 1 : streak;
         const m = s >= 8 ? 3 : s >= 4 ? 2 : 1;
-        const g = card.piece ? 0 : card.retry ? i.xp.retry : i.xp.per * m;
         setStreak(s);
-        setPts((p) => p + g);
         if (first) setComboPop((n) => n + 1);
         const combo = m > 1 && first ? ` (콤보 x${m})` : "";
-        setFb({ cls: "is-ok", text: `${card.why ?? "맞아요."}${g > 0 ? ` +${g}` : ""}${combo}` });
+        setFb({ cls: "is-ok", text: `${card.why ?? "맞아요."}${combo}` });
         if (card.answer === "mix") extra.push(...pieces());
       } else {
         if (first) setStreak(0);
@@ -239,7 +237,8 @@ function Deck({
     else if (i.lowBelow !== undefined && firstRight < i.lowBelow && i.endLow) endLine = i.endLow;
     else endLine = (i.endSome ?? "{n}장을 한 번에 맞혔어요.").replace("{n}", String(firstRight));
   }
-  const cap = caps?.[i.xp.part];
+  // The one number: the part's XP as the server paid it (no separate points).
+  const part = parts?.[i.xp.part];
 
   return (
     <div className="flex flex-col gap-3">
@@ -250,7 +249,11 @@ function Deck({
             <span key={comboPop} className={`c-combo${comboPop && combo ? " is-pop" : ""}`}>
               {combo}
             </span>
-            <span>{pts}점</span>
+            {part && (
+              <span>
+                {i.xp.part} XP {part.got} / {part.cap}
+              </span>
+            )}
           </>
         )}
       </div>
@@ -323,11 +326,6 @@ function Deck({
         <div className={`c-fb ${fb.cls}`} role="status">
           {fb.text}
         </div>
-      )}
-      {!test && finished && cap !== undefined && (
-        <p className="c-small">
-          해보기 점수 {pts}점 → XP는 최대 {cap}까지 쌓여요.
-        </p>
       )}
       {award && <NetLine error={award.error} onRetry={() => void award.retry()} />}
     </div>

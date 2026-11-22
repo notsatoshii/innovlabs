@@ -139,7 +139,7 @@ export function LevelMap({
         <Link href="/app/course/skip" className="c-skipcard">
           <span>
             <b>건너뛰기 시험</b>
-            <small>약 3분 · 한 번만 볼 수 있어요</small>
+            <small>약 3분 · 한 번만 볼 수 있어요 · 미션을 시작하면 사라져요</small>
           </span>
           <span className="c-sbtn is-pri">시험 보기</span>
         </Link>
@@ -169,6 +169,10 @@ export function LevelMap({
       {state.badges.length > 0 && (
         <section className="c-sec">
           <h2>배지 · 도구 카드</h2>
+          <p className="c-small">
+            배지는 미션에서 결과물을 남겼다는 표시예요. 도구 카드는 코스에서 쓰는 도구와 지킬 규칙을 날짜와 함께
+            적어 둔 카드예요.
+          </p>
           <div className="c-badges">
             {state.badges.map((b) => (
               <span

@@ -5,13 +5,17 @@
 // `guess`, a marker shows where an earlier I6 guess (kept in this browser by
 // I6 `keep`) put the line between 처리 and 판단; without a kept guess there is
 // no marker. Both parts carry their words and hours (never colour alone).
+// `guess.key` may also name an I7 of this mission (a branch choice kept with
+// the mission, e.g. M1.4's own "얼마나 될까요" pick): that choice then places
+// the marker, ahead of anything kept in the browser (review fix pass
+// 2026-11-22).
 
 import { useEffect, useState } from "react";
 import type { BarGuess } from "@/lib/course/types";
 import { readKept, usePlayer } from "./context";
 
 export function PJBar({ guess }: { guess?: BarGuess }) {
-  const { live } = usePlayer();
+  const { live, local } = usePlayer();
   const p = Number(live.p_hours) || 0;
   const j = Number(live.j_hours) || 0;
   const [kept, setKept] = useState<string | null>(null);
@@ -26,7 +30,8 @@ export function PJBar({ guess }: { guess?: BarGuess }) {
   const total = p + j;
   if (total <= 0) return null;
   const pPct = Math.round((p / total) * 1000) / 10;
-  const share = guess && kept !== null ? guess.share[kept] : undefined;
+  const picked = guess ? (local.choices[guess.key] ?? kept) : null;
+  const share = guess && picked !== null ? guess.share[picked] : undefined;
   // The marker sits where 판단 would start if the guess held: 1 - the guessed 판단 share.
   const markAt = share === undefined ? null : Math.min(100, Math.max(0, Math.round((1 - share) * 1000) / 10));
 
