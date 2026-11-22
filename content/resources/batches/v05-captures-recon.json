@@ -1,0 +1,1046 @@
+[
+  {
+    "id": "superpowers",
+    "name": "Superpowers",
+    "url": "https://github.com/obra/superpowers",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "methodology",
+      "coding-agents"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "코딩 에이전트에게 '일하는 순서'를 통째로 가르치는 스킬 묶음이에요. 신입에게 업무 매뉴얼 한 권을 쥐여 주는 것과 비슷해요.",
+    "use_it_to": "Claude Code에 뭔가 만들어 달라고 하면 바로 코드부터 쓰는데, 이걸 깔면 먼저 '정확히 뭘 원하세요?'부터 묻고 계획을 세운 뒤 시작해요.",
+    "why_it_matters": "스타 32만 개로 이 분야에서 가장 큰 저장소예요. 일하는 방식을 적은 문서가 결과를 바꾼다는 걸 보여 주는 대표 사례예요.",
+    "watch_out": "개발 작업을 기준으로 쓰였어요. 사무 업무에는 질문하고 계획하고 확인하는 흐름만 빌려 쓰세요. 시각 보조 기능에는 사용 데이터 수집 안내가 있으니 README에서 확인하세요.",
+    "korean_notes": null,
+    "stars": 324000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3205
+  },
+  {
+    "id": "agent-desktop",
+    "name": "agent-desktop",
+    "url": "https://github.com/vercel-labs/agent-desktop",
+    "category": "browser-automation",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "vercel",
+      "computer-use",
+      "cli",
+      "desktop"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "AI 에이전트가 브라우저 밖의 PC 프로그램까지 직접 누르고 입력하게 해 주는 명령줄 도구예요. 화면 캡처를 보는 대신 프로그램의 버튼 목록을 글로 읽어요.",
+    "use_it_to": "웹이 아니라 설치형 프로그램에서만 되는 반복 작업, 예를 들어 사내 ERP 창에 숫자를 옮겨 적는 일을 에이전트에게 맡겨 볼 때 써요.",
+    "why_it_matters": "스크린샷을 보고 좌표를 찍는 방식이 아니라 버튼 목록을 읽어서 움직여요. macOS, Windows, Linux를 모두 지원해요.",
+    "watch_out": "운영체제의 손쉬운 사용 권한을 주면 에이전트가 어떤 프로그램이든 누를 수 있어요. 자체 AI가 없어 Claude Code 같은 에이전트가 따로 필요해요. 읽은 화면 기록은 공개된 곳에 올리지 마세요.",
+    "korean_notes": null,
+    "stars": 26000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3210
+  },
+  {
+    "id": "hallmark",
+    "name": "Hallmark",
+    "url": "https://github.com/Nutlope/hallmark",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "design",
+      "landing-page"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "AI가 만든 티가 안 나게 웹페이지를 만들고 검사하는 디자인 스킬이에요. 깐깐한 디자인 선배가 옆에서 봐 주는 느낌이고, Together AI가 만들었어요.",
+    "use_it_to": "Claude Code로 회사 소개 페이지를 만들 때 깔아 두면, 50가지 테마 중 세 개를 골라 주고 완성본을 실제 브라우저에서 검사해요.",
+    "why_it_matters": "AI로 만든 페이지가 다 비슷해 보이는 문제를 '금지 목록'으로 푸는 방식이에요. 명암 대비 같은 기본 접근성도 같이 확인해요.",
+    "watch_out": "취향을 대신 정해 주는 도구라 우리 브랜드와 안 맞을 수 있어요. 결과물은 직접 보고 고르세요.",
+    "korean_notes": null,
+    "stars": 59000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3215
+  },
+  {
+    "id": "taste-skill",
+    "name": "Taste Skill",
+    "url": "https://github.com/Leonxlnx/taste-skill",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "design",
+      "website"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "코딩 에이전트에게 '디자인 안목'을 넣어 주는 스킬이에요. 평범한 랜딩 페이지 대신 전문 회사 사이트처럼 만들도록 규칙을 정해 줘요.",
+    "use_it_to": "1인 사업 홈페이지를 Claude Code로 만들 때 써요. 문구는 담백하게, 한 화면에 한 섹션, 진짜 사진과 진짜 제품 화면을 쓰도록 잡아 줘요.",
+    "why_it_matters": "스타 12만 개예요. 만든 뒤 브라우저에서 스스로 검사하는 단계가 들어 있어요.",
+    "watch_out": "figma.com, x.ai 같은 해외 테크 회사 사이트가 기준이라, 동네 가게나 전통 업종 홈페이지에는 어색할 수 있어요.",
+    "korean_notes": null,
+    "stars": 120000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3220
+  },
+  {
+    "id": "jakubkrehel-skills",
+    "name": "jakubkrehel/skills",
+    "url": "https://github.com/jakubkrehel/skills",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "design",
+      "ui-review"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "디자인 엔지니어 Jakub Krehel이 공개한 화면 다듬기 스킬 모음이에요. 화면을 보여 주면 고칠 점을 순서대로 적어 주는 검수표 같아요.",
+    "use_it_to": "에이전트가 만든 화면이 어딘가 어색할 때 better-interface 스킬로 접근성, 배치, 글씨, 색, 움직임을 한 번에 점검받아요.",
+    "why_it_matters": "'예쁘게 해 줘' 대신 모서리 둥글기나 그림자 값처럼 정확한 숫자로 고쳐 줘요.",
+    "watch_out": "이미 만든 화면을 다듬는 용도예요. 무엇을 만들지 정하는 기획은 대신해 주지 않아요.",
+    "korean_notes": null,
+    "stars": 13000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3225
+  },
+  {
+    "id": "t3code",
+    "name": "T3 Code",
+    "url": "https://github.com/pingdotgg/t3code",
+    "category": "programming",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "coding-agents",
+      "remote",
+      "mobile",
+      "claude-code",
+      "codex"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "MIT",
+    "cost": "무료 (쓰는 에이전트 구독은 별도)",
+    "what_it_is": "내 컴퓨터에서 도는 코딩 에이전트들을 한 화면에서 부리는 조종석이에요. 책상에서 시킨 일을 휴대폰으로 이어서 승인할 수 있어요.",
+    "use_it_to": "퇴근길 지하철에서 Claude Code가 '이 파일 고쳐도 될까요?'라고 물으면 휴대폰 앱으로 확인하고 다음 단계를 승인해요.",
+    "why_it_matters": "Claude Code, Codex, Cursor 등 이미 로그인해 둔 에이전트를 그대로 써요. 토큰을 따로 팔지 않아요.",
+    "watch_out": "앱 설치는 쉽지만 Claude Code나 Codex가 먼저 깔려 있어야 해요. 에이전트가 돌아가는 컴퓨터는 켜져 있어야 하고, 밖에서 접속하려면 네트워크 설정이 한 번 필요해요.",
+    "korean_notes": null,
+    "stars": 70000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3230
+  },
+  {
+    "id": "open-seo",
+    "name": "OpenSEO",
+    "url": "https://github.com/every-app/open-seo",
+    "category": "research",
+    "tags": [
+      "new-2026-11",
+      "seo",
+      "keyword-research",
+      "open-source",
+      "mcp"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "MIT",
+    "cost": "웹사이트에서 무료로 써 볼 수 있음. 후원용 호스팅 구독 월 $10. 직접 설치하면 DataForSEO 사용료만",
+    "what_it_is": "Semrush나 Ahrefs 같은 검색 최적화 도구의 오픈소스 대안이에요. 키워드 조사, 순위 추적, 경쟁사 분석을 해요.",
+    "use_it_to": "블로그나 자사몰을 운영할 때 사람들이 어떤 검색어를 많이 찾는지, 내 글이 몇 위인지 조사하고, AI 에이전트에 연결해 보고서로 받아요.",
+    "why_it_matters": "비싼 월 구독 대신 쓴 만큼만 내는 구조예요. MCP와 스킬이 준비돼 있어 Claude Code에서 바로 불러 쓸 수 있어요.",
+    "watch_out": "직접 설치하면 DataForSEO API 키를 따로 발급받아야 해요. 한국어 검색어와 네이버 데이터가 얼마나 잡히는지는 먼저 확인하세요.",
+    "korean_notes": null,
+    "stars": 29000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3235
+  },
+  {
+    "id": "last30days-skill",
+    "name": "/last30days",
+    "url": "https://github.com/mvanhorn/last30days-skill",
+    "category": "research",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "trend-research",
+      "reddit",
+      "youtube"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "RES"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "어떤 주제든 '최근 30일 동안 사람들이 실제로 한 말'을 모아 정리해 주는 조사 스킬이에요. Reddit, X, YouTube, Hacker News 등을 훑어요.",
+    "use_it_to": "신제품 기획 회의 전에 '요즘 이 분야에서 뭐가 화제인가'를 물어보면, 반응이 많았던 글을 근거로 요약해 줘요.",
+    "why_it_matters": "편집자가 고른 기사가 아니라 추천 수와 좋아요 수로 순위를 매겨요. Reddit, Hacker News, GitHub는 설정 없이 바로 돼요.",
+    "watch_out": "영어권 커뮤니티 위주예요. 한국 시장 반응은 따로 확인해야 해요.",
+    "korean_notes": null,
+    "stars": 72000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3240
+  },
+  {
+    "id": "marketingskills",
+    "name": "Marketing Skills",
+    "url": "https://github.com/coreyhaines31/marketingskills",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "marketing",
+      "copywriting",
+      "seo"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "마케팅 업무용 스킬 모음이에요. 전환율 개선, 카피라이팅, SEO, 분석을 에이전트가 마케터의 순서대로 하도록 적어 놨어요.",
+    "use_it_to": "상세페이지 문구를 고칠 때 '카피 검토 스킬로 봐 줘'라고 하면, 감이 아니라 점검 항목에 따라 고칠 곳을 짚어 줘요.",
+    "why_it_matters": "스타 6만 개예요. Claude Code, Codex, Cursor 등 스킬 규격을 지원하는 에이전트에서 다 돼요.",
+    "watch_out": "코딩 에이전트에 익숙한 마케터 기준이고 미국 시장 감각으로 쓰였어요. README에 만든 사람의 유료 컨설팅·강의 홍보가 섞여 있어요.",
+    "korean_notes": null,
+    "stars": 62000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3245
+  },
+  {
+    "id": "postiz",
+    "name": "Postiz",
+    "url": "https://github.com/gitroomhq/postiz-app",
+    "category": "workflow-automation",
+    "tags": [
+      "new-2026-11",
+      "social-media",
+      "scheduling",
+      "self-host",
+      "n8n"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "AGPL-3.0",
+    "cost": "직접 설치하면 무료. 클라우드 판 요금은 확인 필요",
+    "what_it_is": "여러 SNS 글을 한곳에서 예약하고 성과를 보는 오픈소스 관리 도구예요. 게시물 달력을 한 장으로 합쳐 주는 셈이에요.",
+    "use_it_to": "인스타그램, 링크드인, X에 올릴 글을 일주일 치 미리 써 두고 예약해요. AI 에이전트나 n8n과 연결해 초안 작성까지 자동으로 이어요.",
+    "why_it_matters": "공개 API와 n8n, Make 연동이 있어 '콘텐츠 만들기 → 예약 → 분석' 흐름을 한 줄로 이을 수 있어요.",
+    "watch_out": "AGPL-3.0 라이선스라 고쳐서 서비스로 내놓으면 소스 공개 의무가 생겨요. 직접 설치하려면 서버가 필요해요.",
+    "korean_notes": null,
+    "stars": 42000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3250
+  },
+  {
+    "id": "claude-plugins-official",
+    "name": "Claude Plugins (claude-plugins-official)",
+    "url": "https://github.com/anthropics/claude-plugins-official",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "plugins",
+      "anthropic",
+      "marketplace"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "Anthropic이 직접 관리하는 Claude Code 플러그인 저장소예요. 공식 앱스토어의 진열대 같은 곳이에요.",
+    "use_it_to": "Claude Code에 기능을 더하고 싶을 때, 출처가 불분명한 저장소 대신 여기 있는 플러그인부터 찾아봐요.",
+    "why_it_matters": "Claude Code에 기본으로 등록돼 있는 마켓플레이스예요. 스킬, 명령, MCP 서버를 묶음으로 설치해요.",
+    "watch_out": "외부 플러그인 등록은 claude.ai 디렉터리로 옮겨 가고, 이 저장소에는 Anthropic이 만든 플러그인만 남기는 중이에요. 외부 플러그인은 Anthropic이 내용을 책임지지 않으니 설치 전에 만든 곳을 확인하세요.",
+    "korean_notes": null,
+    "stars": 48000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3255
+  },
+  {
+    "id": "ruflo",
+    "name": "ruflo",
+    "url": "https://github.com/ruvnet/ruflo",
+    "category": "orchestration",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "multi-agent",
+      "swarm",
+      "claude-code",
+      "mcp"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "Claude Code와 Codex 위에 얹어 에이전트 여러 명을 팀처럼 굴리는 도구예요. 혼자 일하던 직원에게 팀을 붙여 주는 거예요.",
+    "use_it_to": "큰 작업을 맡길 때 써요. 한 에이전트는 위험한 부분을 찾고, 다른 에이전트는 테스트를 쓰고, 마지막에 바뀐 점을 요약해요.",
+    "why_it_matters": "명령 한 줄로 에이전트, 훅, 메모리, MCP 서버를 프로젝트에 넣어 줘요. 여러 에이전트 협업을 직접 체험하기 좋아요.",
+    "watch_out": "설치 명령이 프로젝트에 훅과 설정을 넣어요. 에이전트가 늘면 토큰도 그만큼 빨리 닳아요. README의 '자가 학습' 같은 거창한 표현은 걸러 들으세요.",
+    "korean_notes": null,
+    "stars": 82000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3260
+  },
+  {
+    "id": "cli-anything",
+    "name": "CLI-Anything",
+    "url": "https://github.com/HKUDS/CLI-Anything",
+    "category": "agents",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "cli",
+      "agent-native",
+      "hkuds"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "사람이 마우스로 쓰던 프로그램을 AI 에이전트가 명령어로 쓸 수 있게 바꿔 주는 도구예요. 프로그램마다 에이전트용 리모컨을 만들어 줘요.",
+    "use_it_to": "디자인 도구나 영상 편집기처럼 클릭으로만 쓰던 프로그램을 에이전트에게 맡기고 싶을 때, 이미 만들어진 CLI를 허브에서 받아 써요.",
+    "why_it_matters": "앞으로 소프트웨어의 사용자는 사람만이 아니라 에이전트라는 흐름을 보여 줘요.",
+    "watch_out": "프로그램마다 지원 수준이 달라요. 허브의 CLI는 커뮤니티가 만든 것이라 품질과 안전성을 직접 확인하세요.",
+    "korean_notes": null,
+    "stars": 62000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3265
+  },
+  {
+    "id": "egm",
+    "name": "EGM (Elephant Goldfish Model)",
+    "url": "https://github.com/google/elephant-goldfish-model",
+    "category": "programming",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "google",
+      "planning",
+      "spec",
+      "review"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "Google이 공개한 기획·검토 플러그인이에요. 맥락을 다 기억하는 '코끼리'가 초안을 쓰고, 아무것도 모르는 '금붕어'가 처음 보는 눈으로 검토해요.",
+    "use_it_to": "기획서를 AI와 오래 다듬다 보면 둘 다 같은 착각에 빠지는데, 대화를 모르는 검토자를 붙여 빠진 전제를 찾아낼 때 써요.",
+    "why_it_matters": "'만든 사람과 검토하는 사람을 나눈다'는 원칙을 AI 작업에 그대로 옮겼어요. 소프트웨어 명세가 기본이지만 다른 문서에도 쓸 수 있어요.",
+    "watch_out": "기본 흐름은 소프트웨어 명세용이에요. 기획서 같은 다른 문서는 /egm-review-loop로 검토자와 기준을 직접 정해야 해요. 검토자가 많을수록 시간과 토큰이 더 들어요.",
+    "korean_notes": null,
+    "stars": 22000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3270
+  },
+  {
+    "id": "claude-seo",
+    "name": "Claude SEO",
+    "url": "https://github.com/AgriciDaniel/claude-seo",
+    "category": "claude",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "seo",
+      "audit",
+      "ai-search"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "MIT",
+    "cost": "무료 (README에 유료 안내가 있으니 범위 확인)",
+    "what_it_is": "Claude Code 안에서 웹사이트 검색 최적화 점검을 해 주는 무료 플러그인이에요. SEO 컨설턴트가 보는 항목을 대신 훑어 줘요.",
+    "use_it_to": "회사 홈페이지 주소를 주면 10~15분 동안 점검하고, 중요한 순서대로 정리한 개선 목록을 줘요.",
+    "why_it_matters": "구글 검색뿐 아니라 ChatGPT나 Perplexity 같은 AI 검색에 인용될 가능성까지 봐요.",
+    "watch_out": "구글과 AI 검색 기준이에요. README에 네이버 이야기는 없으니 네이버 노출은 따로 챙기세요. 홈페이지는 유료 커뮤니티로 이어져요.",
+    "korean_notes": null,
+    "stars": 31000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3280
+  },
+  {
+    "id": "fluidvoice",
+    "name": "FluidVoice",
+    "url": "https://github.com/altic-dev/FluidVoice",
+    "category": "media",
+    "tags": [
+      "new-2026-11",
+      "browser-path",
+      "dictation",
+      "speech-to-text",
+      "on-device",
+      "macos"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser"
+    ],
+    "tracks": [],
+    "license": "GPL-3.0",
+    "cost": "무료",
+    "what_it_is": "Mac에서 말하면 글로 받아 적어 주는 앱이에요. 음성 인식이 내 기기 안에서 돌아가 밖으로 나가지 않아요.",
+    "use_it_to": "긴 메일이나 프롬프트를 타이핑 대신 말로 입력하고, 회의 내용을 기록으로 남겨 나중에 검색해요.",
+    "why_it_matters": "Wispr Flow 같은 유료 받아쓰기 서비스의 무료 대안이에요. 음성이 서버로 가지 않아 회사 내용을 말하기에 부담이 적어요.",
+    "watch_out": "Windows와 iPhone 판은 아직 베타예요. 한국어 인식 품질은 직접 시험해 보세요. fluidvoice.org는 가짜 사이트이니 공식 GitHub Releases에서만 내려받으세요.",
+    "korean_notes": null,
+    "stars": 13000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3285
+  },
+  {
+    "id": "ui-sdk",
+    "name": "UI SDK",
+    "url": "https://github.com/vercel-labs/ui",
+    "category": "programming",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "vercel",
+      "ui",
+      "components",
+      "accessibility"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "에이전트가 화면 부품을 만들 때 쓰는 '동작' 모음이에요. 키보드 이동, 포커스, 팝업 닫기, 끌어 놓기 같은 까다로운 부분을 미리 만들어 놨어요.",
+    "use_it_to": "에이전트가 만든 드롭다운이 키보드로 안 움직일 때, 이 라이브러리와 스킬을 함께 주고 다시 만들게 해요.",
+    "why_it_matters": "겉모습이 아니라 동작과 접근성을 표준 부품으로 주는 방식이에요. React, Vue, Svelte 등에서 쓸 수 있어요.",
+    "watch_out": "아직 베타라 사용법이 바뀔 수 있어요. 개발자용이라 코드를 다룰 줄 알아야 해요.",
+    "korean_notes": null,
+    "stars": 6500,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3290
+  },
+  {
+    "id": "copilot-cli",
+    "name": "GitHub Copilot CLI",
+    "url": "https://github.com/github/copilot-cli",
+    "category": "programming",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "github",
+      "coding-agents",
+      "terminal"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": null,
+    "cost": "GitHub Copilot 요금제 확인 필요",
+    "what_it_is": "GitHub Copilot을 터미널에서 대화로 쓰는 도구예요. Claude Code, Codex CLI와 같은 자리에 있는 GitHub 판이에요.",
+    "use_it_to": "회사가 이미 Copilot을 쓰고 있다면, 터미널에서 '이 오류 왜 나는지 찾아 줘'라고 물으며 코드를 고쳐요.",
+    "why_it_matters": "GitHub 저장소, 이슈, PR과 바로 이어져요. 터미널 에이전트가 이제 주요 회사의 기본 제품이라는 걸 보여 줘요.",
+    "watch_out": "GitHub Copilot 계정이 있어야 해요. 쓸 수 있는 범위는 요금제 안내에서 확인하세요.",
+    "korean_notes": null,
+    "stars": 11000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3295
+  },
+  {
+    "id": "docker-agent",
+    "name": "Docker Agent",
+    "url": "https://github.com/docker/docker-agent",
+    "category": "agents",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "docker",
+      "yaml",
+      "multi-agent",
+      "mcp"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료 (모델 사용료는 별도)",
+    "what_it_is": "코드를 쓰지 않고 설정 파일 하나로 AI 에이전트를 만들어 돌리는 Docker의 도구예요. 에이전트의 역할과 도구를 YAML로 적으면 돼요.",
+    "use_it_to": "'검색 담당'과 '요약 담당' 에이전트를 파일에 정의해 두고, 팀원에게 그 파일만 공유해 똑같이 돌리게 해요.",
+    "why_it_matters": "에이전트 구성을 문서처럼 읽고 나눌 수 있어요. MCP 도구를 붙이기 쉽고 여러 에이전트가 일을 나눠 맡아요.",
+    "watch_out": "Docker가 설치돼 있어야 하고, 쓰는 모델의 API 키가 필요해요.",
+    "korean_notes": null,
+    "stars": 4700,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3300
+  },
+  {
+    "id": "caveman",
+    "name": "Caveman",
+    "url": "https://github.com/JuliusBrussee/caveman",
+    "category": "token-optimization",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "tokens",
+      "skills",
+      "proxy",
+      "coding-agents"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "코딩 에이전트가 말을 짧게 하고 덜 읽게 만들어 토큰을 아끼는 도구예요. 이름처럼 '원시인 말투'로 짧게 답하게 해요.",
+    "use_it_to": "Claude Code 사용량 한도가 자꾸 빨리 찰 때 깔아서, 답변과 도구 출력의 군더더기를 줄여요.",
+    "why_it_matters": "스타 12만 개예요. 줄인 내용의 원본은 다시 꺼내 볼 수 있게 보관해요.",
+    "watch_out": "만든 쪽이 직접 잰 수치예요. 그 측정에서도 Claude Code와의 비용 차이는 오차 범위 안이었어요. 설명이 짧아져 초보자에게는 불친절할 수 있어요.",
+    "korean_notes": null,
+    "stars": 122000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3305
+  },
+  {
+    "id": "headroom",
+    "name": "Headroom",
+    "url": "https://github.com/headroomlabs-ai/headroom",
+    "category": "token-optimization",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "tokens",
+      "compression",
+      "proxy",
+      "mcp"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "에이전트가 읽는 로그, 파일, 도구 출력을 모델에 보내기 전에 압축해 주는 도구예요. 긴 보고서를 요점만 남겨 건네는 비서 같아요.",
+    "use_it_to": "긴 JSON이나 로그를 계속 읽는 자동화에서 입력 토큰 비용이 부담될 때, 프록시나 MCP 서버로 중간에 끼워요.",
+    "why_it_matters": "압축이 내 컴퓨터에서 이뤄져 내용이 다른 곳으로 나가지 않아요. 반복되는 JSON과 로그에서 효과가 커요.",
+    "watch_out": "일반 글에서는 줄어드는 양이 적다고 만든 쪽이 밝히고 있어요. 수치는 직접 재 보고 판단하세요.",
+    "korean_notes": null,
+    "stars": 80000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3310
+  },
+  {
+    "id": "hyperframes",
+    "name": "HyperFrames",
+    "url": "https://github.com/heygen-com/hyperframes",
+    "category": "media",
+    "tags": [
+      "new-2026-11",
+      "video",
+      "html",
+      "heygen",
+      "skills"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "Apache-2.0",
+    "cost": "무료. Studio Pro 요금제는 유료",
+    "what_it_is": "HTML로 영상을 만드는 오픈소스 도구예요. 웹페이지처럼 쓴 화면을 MP4로 뽑아 줘요. HeyGen이 만들었어요.",
+    "use_it_to": "Claude Code에 '신제품 소개 30초 영상 만들어 줘'라고 하면 편집 가능한 프로젝트로 나오고, 글자나 장면을 하나씩 고칠 수 있어요.",
+    "why_it_matters": "AI가 통째로 뽑은 영상은 고치기 어려운데, 이건 결과물이 코드라 원하는 프레임만 수정할 수 있어요. 데스크톱 앱도 있어요.",
+    "watch_out": "실사 촬영 영상이 아니라 글자·도형·화면 위주의 모션 그래픽에 맞아요. HeyGen의 영상·음성 모델을 쓰는 기능은 유료 요금제에 들어 있어요.",
+    "korean_notes": null,
+    "stars": 88000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3315
+  },
+  {
+    "id": "agent-toolkit-for-aws",
+    "name": "Agent Toolkit for AWS",
+    "url": "https://github.com/aws/agent-toolkit-for-aws",
+    "category": "mcp",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "aws",
+      "mcp",
+      "plugins",
+      "cloud"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료 (AWS 사용료는 별도)",
+    "what_it_is": "AI 코딩 에이전트가 AWS를 다룰 수 있게 해 주는 AWS 공식 도구 묶음이에요. MCP 서버, 스킬, 플러그인이 들어 있어요.",
+    "use_it_to": "에이전트에게 '이 앱을 AWS에 올려 줘'라고 시킬 때, AWS가 직접 만든 안내와 안전장치를 함께 붙여 줘요.",
+    "why_it_matters": "AWS가 공식으로 지원하고, Claude Code 공식 마켓플레이스에서 바로 설치할 수 있어요.",
+    "watch_out": "에이전트가 만든 자원에도 요금이 붙어요. 권한을 좁게 주고, 만든 자원은 직접 확인하세요.",
+    "korean_notes": null,
+    "stars": 3500,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3320
+  },
+  {
+    "id": "cindy",
+    "name": "Cindy",
+    "url": "https://github.com/makecindy/cindy",
+    "category": "agents",
+    "tags": [
+      "new-2026-11",
+      "desktop-agent",
+      "multi-device",
+      "open-source"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료 (모델 구독·API는 별도)",
+    "what_it_is": "설치하면 바로 쓰는 오픈소스 AI 에이전트예요. 회사 PC, 집 PC, 노트북, 휴대폰을 하나로 묶어 어디서든 같은 작업을 이어 가요.",
+    "use_it_to": "집 PC에서 시킨 일을 밖에서 휴대폰으로 이어 보고, 필요하면 휴대폰으로 PC 화면을 직접 조작해요.",
+    "why_it_matters": "이미 쓰고 있는 모델 구독과 API를 그대로 연결해요. 2026년 10월 GitHub 트렌딩 1위에 올랐어요.",
+    "watch_out": "회사 PC에 원격 조작 앱을 깔면 사내 보안 규정에 걸릴 수 있어요. 설치 전에 IT 담당자에게 먼저 확인하세요. 다른 기기의 모델 구독을 같이 쓰는 기능은 각 서비스 약관도 확인하세요.",
+    "korean_notes": null,
+    "stars": 10000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3325
+  },
+  {
+    "id": "openbot",
+    "name": "OpenBot",
+    "url": "https://github.com/CopilotKit/OpenBot",
+    "category": "agents",
+    "tags": [
+      "new-2026-11",
+      "self-host",
+      "enterprise",
+      "ai-coworker",
+      "copilotkit"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "MGT"
+    ],
+    "license": "MIT",
+    "cost": "오픈소스 무료. 기업용 조건은 확인 필요",
+    "what_it_is": "회사 서버에 직접 설치해 쓰는 'AI 동료' 작업 공간이에요. 모델과 에이전트를 골라 넣고 권한과 사용 기록을 관리해요. 데스크톱 앱으로 먼저 써 볼 수 있어요.",
+    "use_it_to": "외부 AI 서비스에 회사 자료를 올리기 어려운 팀이, 사내 인프라에 AI 동료를 두고 직원별 권한을 나눠 줄 때 검토해요.",
+    "why_it_matters": "로그인, 봇별 권한, 감사 기록처럼 회사 도입에 필요한 기능을 갖췄어요. Mac과 Windows 설치 파일도 있어요.",
+    "watch_out": "대화 기능에 CopilotKit Intelligence(호스팅 서비스나 유료 라이선스)가 필요할 수 있어요. 아직 얼리 액세스 단계이고, 직접 운영하려면 인프라 담당자가 필요해요.",
+    "korean_notes": null,
+    "stars": 13000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3330
+  },
+  {
+    "id": "lightpanda",
+    "name": "Lightpanda",
+    "url": "https://github.com/lightpanda-io/browser",
+    "category": "browser-automation",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "headless-browser",
+      "zig",
+      "automation"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "AGPL-3.0",
+    "cost": "무료",
+    "what_it_is": "AI와 자동화를 위해 처음부터 새로 만든 화면 없는 브라우저예요. 사람이 볼 화면을 그리지 않아서 가볍고 빨라요.",
+    "use_it_to": "수백 개 페이지를 에이전트가 돌아다니며 읽어야 하는 수집 작업에서 Chrome 대신 써요.",
+    "why_it_matters": "만든 쪽 측정으로는 Chrome보다 메모리를 16배 덜 쓰고 9배 빨라요. 같은 서버에서 더 많은 작업을 돌릴 수 있어요.",
+    "watch_out": "AGPL-3.0 라이선스예요. 아직 nightly 빌드로 배포돼요. Chrome과 똑같이 동작하지 않는 사이트가 있을 수 있으니 대상 사이트로 먼저 시험해 보세요.",
+    "korean_notes": null,
+    "stars": 42000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3335
+  },
+  {
+    "id": "opensandbox",
+    "name": "OpenSandbox",
+    "url": "https://github.com/opensandbox-group/OpenSandbox",
+    "category": "security",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "sandbox",
+      "isolation",
+      "kubernetes",
+      "docker"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "AI 에이전트가 코드를 실행할 '격리된 방'을 만들어 주는 도구예요. 실수가 방 밖으로 번지지 않게 막아 줘요.",
+    "use_it_to": "에이전트가 만든 코드를 회사 PC가 아니라 격리 공간에서 먼저 돌려 보고, 문제가 없을 때만 가져와요.",
+    "why_it_matters": "에이전트에게 권한을 많이 줄수록 격리가 중요해져요. Docker로 내 PC에서 시작하고 Kubernetes로 넓힐 수 있어요.",
+    "watch_out": "설치와 운영은 개발자나 인프라 담당자의 일이에요.",
+    "korean_notes": null,
+    "stars": 18000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3340
+  },
+  {
+    "id": "chrome-devtools-mcp",
+    "name": "Chrome DevTools MCP",
+    "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "category": "mcp",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "mcp",
+      "chrome",
+      "debugging",
+      "google"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "코딩 에이전트가 실제 Chrome을 조작하고 개발자 도구로 들여다보게 해 주는 Chrome 공식 MCP 서버예요.",
+    "use_it_to": "에이전트가 만든 페이지가 느리거나 깨질 때, 에이전트가 직접 열어 보고 오류와 네트워크 요청, 성능을 확인하게 해요.",
+    "why_it_matters": "'만들고 끝'이 아니라 '만들고 직접 확인'하게 만드는 도구예요. Chrome 팀이 직접 관리해요.",
+    "watch_out": "에이전트가 브라우저에 열린 내용을 볼 수 있어요. 개인 계정으로 로그인한 창에는 연결하지 마세요.",
+    "korean_notes": null,
+    "stars": 59000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3345
+  },
+  {
+    "id": "univer",
+    "name": "Univer",
+    "url": "https://github.com/dream-num/univer",
+    "category": "documents",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "spreadsheet",
+      "docs",
+      "sdk",
+      "office"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "DAT"
+    ],
+    "license": "Apache-2.0",
+    "cost": "오픈소스 무료. 일부 기능은 유료",
+    "what_it_is": "내 서비스 안에 스프레드시트와 문서 편집기를 넣을 수 있는 오픈소스 오피스 부품이에요.",
+    "use_it_to": "사내 시스템에 엑셀 같은 화면을 넣고, AI 에이전트가 그 표를 직접 읽고 고치게 만들 때 써요.",
+    "why_it_matters": "사람과 에이전트가 같은 표를 함께 편집하는 제품을 만들 수 있어요.",
+    "watch_out": "개발자용 부품이라 바로 쓰는 앱이 아니에요. 오픈소스 범위와 유료 범위를 문서에서 확인하세요.",
+    "korean_notes": "README가 한국어로도 제공돼요.",
+    "stars": 31000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3350
+  },
+  {
+    "id": "ag-ui",
+    "name": "AG-UI",
+    "url": "https://github.com/ag-ui-protocol/ag-ui",
+    "category": "agents",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "protocol",
+      "frontend",
+      "streaming",
+      "copilotkit"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "AI 에이전트와 앱 화면을 잇는 공통 규격이에요. MCP가 에이전트와 도구를 잇는다면, AG-UI는 에이전트와 사용자 화면을 이어요.",
+    "use_it_to": "우리 서비스에 에이전트 채팅을 넣을 때, 에이전트가 답을 조금씩 이어서 보여 주고, 도구를 쓰고, 사람 승인을 기다리는 과정을 한 가지 방식으로 보여 줘요.",
+    "why_it_matters": "1.0 규격이 확정됐어요. 에이전트를 무엇으로 만들었든 웹, 모바일, Slack에서 같은 방식으로 붙일 수 있어요.",
+    "watch_out": "개발자가 알아야 할 규격이에요. 일반 사용자는 이름과 역할만 알아도 충분해요.",
+    "korean_notes": null,
+    "stars": 21000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3355
+  },
+  {
+    "id": "ffmpeg-skill",
+    "name": "ffmpeg-skill",
+    "url": "https://github.com/kajisho5/ffmpeg-skill",
+    "category": "media",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "skills",
+      "video-editing",
+      "ffmpeg",
+      "mcp"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "코딩 에이전트에게 영상 편집기를 쥐여 주는 스킬이에요. 자르기, 자막, 세로 화면 변환, 음량 맞추기를 내 컴퓨터에서 해요.",
+    "use_it_to": "촬영한 강의 영상을 주고 '말 없는 구간 잘라 내고 쇼츠용 세로 영상으로 바꿔 줘'라고 시켜요.",
+    "why_it_matters": "클라우드나 API 키 없이 돌아가서 영상이 밖으로 나가지 않아요. 편집 후 결과를 스스로 확인하는 단계가 있어요.",
+    "watch_out": "내 컴퓨터에 FFmpeg가 먼저 설치돼 있어야 해요. 컷 편집과 변환에 강하고, 감각이 필요한 편집은 사람이 마무리해야 해요.",
+    "korean_notes": null,
+    "stars": 9400,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3360
+  },
+  {
+    "id": "paper-orchestra",
+    "name": "PaperOrchestra",
+    "url": "https://github.com/google-research/paper-orchestra",
+    "category": "research",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "google-research",
+      "multi-agent",
+      "paper-writing",
+      "latex"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "RES"
+    ],
+    "license": "Apache-2.0",
+    "cost": "무료 (모델 사용료는 별도)",
+    "what_it_is": "아이디어와 실험 기록을 주면 여러 에이전트가 역할을 나눠 논문 초안을 써 주는 Google 연구팀의 도구예요.",
+    "use_it_to": "대학원생이 실험 메모와 결과를 정리해 넣고, 목차, 선행 연구 정리, 본문, 그래프가 들어간 LaTeX 초안을 받아요.",
+    "why_it_matters": "목차 담당, 문헌 조사 담당, 집필 담당처럼 에이전트 분업을 설계한 좋은 예시예요.",
+    "watch_out": "초안일 뿐이에요. 인용과 수치는 직접 확인하고, 학교나 학회의 AI 사용 규정도 먼저 확인하세요. AI 분야 논문 기준이라 다른 전공에는 그대로 맞지 않을 수 있어요.",
+    "korean_notes": null,
+    "stars": 5800,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3365
+  },
+  {
+    "id": "plannotator",
+    "name": "Plannotator",
+    "url": "https://github.com/backnotprop/plannotator",
+    "category": "programming",
+    "tags": [
+      "new-2026-11",
+      "agent-path",
+      "review",
+      "annotation",
+      "planning",
+      "coding-agents"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [],
+    "license": "Apache-2.0",
+    "cost": "무료",
+    "what_it_is": "에이전트가 쓴 계획서와 코드에 사람이 빨간 펜으로 메모하는 검토 화면이에요. 내 컴퓨터의 브라우저에서 열려요.",
+    "use_it_to": "Claude Code가 낸 계획에서 마음에 안 드는 줄에 메모를 달고, 버튼 한 번으로 에이전트에게 돌려보내요.",
+    "why_it_matters": "채팅창에 길게 설명하는 대신 문서 위에 직접 표시해요. 에이전트 여러 명의 결정 사항을 한곳에 모아 봐요.",
+    "watch_out": "예전 Claude Code 계획 모드 연동은 '레거시'가 됐고, Inbox 중심으로 개편 중이에요. 설치 방법이 자주 바뀌니 공식 문서를 보고 설치하세요.",
+    "korean_notes": null,
+    "stars": 14000,
+    "stars_dated": "2026-11-01",
+    "last_verified": "2026-11-22",
+    "sort_order": 3370
+  }
+]
