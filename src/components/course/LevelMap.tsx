@@ -85,7 +85,7 @@ export function LevelMap({
 }: {
   state: LevelState;
   note?: string | null;
-  /** What comes after the level; shown once the boss is done. */
+  /** What comes after the level; the page passes it once the level is done (boss done or skip test passed). */
   levelEnd?: LevelEnd | null;
   /** The way between levels (LevelStrip), under the header. */
   strip?: ReactNode;
@@ -174,7 +174,7 @@ export function LevelMap({
         </p>
       )}
 
-      {bossDone && levelEnd && <LevelEndCard end={levelEnd} />}
+      {levelEnd && <LevelEndCard end={levelEnd} />}
 
       {state.badges.length > 0 && (
         <section className="c-sec">

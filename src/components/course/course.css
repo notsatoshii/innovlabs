@@ -1546,8 +1546,9 @@
   .c-lvstrip {
     display: flex;
     gap: 8px;
-    margin: 0 -2px;
-    padding: 2px 2px 8px;
+    /* 6 px all round so the focus outline (3 px + 2 px offset) is not clipped. */
+    margin: 0 -6px;
+    padding: 6px 6px 10px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: thin;

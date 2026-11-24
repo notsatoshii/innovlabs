@@ -27,6 +27,8 @@ export const metadata: Metadata = { title: "온라인 과정" };
 const NOTES: Record<string, string> = {
   locked: "그 미션은 아직 잠겨 있어요. 앞 미션을 먼저 끝내 주세요.",
   paid: "그 미션은 수강 신청을 하신 뒤에 열려요.",
+  // The mission page's redirect when the level gate (not a mission) holds it.
+  level_locked: "그 레벨은 아직 잠겨 있어요. 앞 레벨을 먼저 끝내 주세요.",
   missing: "그 미션을 찾지 못했어요. 레벨 지도에서 다시 골라 주세요.",
   skip: "건너뛰기 시험은 지금 볼 수 없어요. 미션을 시작했거나 이미 본 경우예요.",
 };
@@ -69,16 +71,29 @@ export default async function CoursePage({
   ) : null;
   const kicker = info ? kickerOf(info, trackName) : "월드 0 · 기초";
 
-  if (info && !isPlayable(info.status)) {
+  // A level that does not play: its card. A done level the learner can no
+  // longer read (access revoked) shows the paid card too.
+  const gateStatus = info ? (!isPlayable(info.status) ? info.status : !info.access ? "paid" : null) : null;
+  if (info && gateStatus && gateStatus !== "open" && gateStatus !== "done") {
+    const prev = overview?.[current - 2] ?? null;
+    // The waitlist tap works once the level before is done (the interest route's rule).
+    const waitlist =
+      gateStatus === "soon" && info.course && (current === 1 || prev?.status === "done")
+        ? { course: info.course, joined: await loadInterest(session.user.id, info.course, current) }
+        : null;
     return (
       <LevelGate
         level={current}
-        status={info.status as "locked" | "paid" | "soon"}
+        status={gateStatus}
         kicker={kicker}
         preview={info.preview}
         strip={strip}
-        note={noteText}
+        // The card already says it; the redirect's note would repeat it.
+        note={(note === "paid" && gateStatus === "paid") || (note === "level_locked" && gateStatus === "locked") ? null : noteText}
         paidNote={PAID_LEVEL}
+        noTrack={info.course === null}
+        prevStatus={prev?.status ?? null}
+        waitlist={waitlist}
       />
     );
   }
@@ -114,9 +129,13 @@ export default async function CoursePage({
     );
   }
 
-  // After the boss: the track and what comes next (audience review #1).
+  // Once the level is done (the one rule: boss done or skip test passed):
+  // the track and what comes next (audience review #1).
+  const levelDone = info
+    ? info.status === "done"
+    : state.missions.some((m) => m.boss && m.status === "done") || state.skipTest.result === "passed";
   let levelEnd: LevelEnd | null = null;
-  if (course && state.missions.some((m) => m.boss && m.status === "done")) {
+  if (course && levelDone) {
     const next = overview?.[current] ?? null;
     const [own, interested] = await Promise.all([
       loadOwnWork(session.profile),

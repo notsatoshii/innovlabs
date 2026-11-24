@@ -8,6 +8,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { LevelStatus } from "@/lib/course/levels";
 import type { LevelPreview } from "@/lib/course/access";
 import { LockIcon } from "./LevelMap";
+import { LevelWaitlist } from "./LevelWaitlist";
+import { StripScroll } from "./StripScroll";
 
 export interface StripLevel {
   level: number;
@@ -52,6 +54,7 @@ export function LevelStrip({ levels, current }: { levels: StripLevel[]; current:
           </li>
         ))}
       </ol>
+      <StripScroll />
     </nav>
   );
 }
@@ -84,6 +87,9 @@ export function LevelGate({
   strip,
   note,
   paidNote,
+  noTrack = false,
+  prevStatus = null,
+  waitlist = null,
 }: {
   level: number;
   status: Exclude<LevelStatus, "open" | "done">;
@@ -93,14 +99,26 @@ export function LevelGate({
   note: string | null;
   /** The paid wording (NOTES.paid on the page, said of a level). */
   paidNote: string;
+  /** Levels 4–10 for a learner whose track is not set yet. */
+  noTrack?: boolean;
+  /** The state of the level before, when known. */
+  prevStatus?: LevelStatus | null;
+  /** The "tell me when it opens" tap for a 준비 중 level (only once the level before is done). */
+  waitlist?: { course: string; joined: boolean } | null;
 }) {
   const title = preview?.title ?? "";
+  const back = level > 1 && (
+    <Link href={`/app/course?level=${level - 1}`} className="nb-btn nb-btn-white c-btn">
+      레벨 {level - 1} 보기
+    </Link>
+  );
   let card: ReactNode;
   if (status === "paid") {
+    // No buy action yet (pricing is not decided): the note and the preview below.
     card = (
       <section className="c-lvgate" aria-labelledby="c-lvgate-h">
         <h2 id="c-lvgate-h" className="c-lvgate-h">
-          <LockIcon /> 수강 신청 후 열려요
+          <LockIcon /> 미리 보기
         </h2>
         <p className="c-p">{paidNote}</p>
       </section>
@@ -111,13 +129,27 @@ export function LevelGate({
         <h2 id="c-lvgate-h" className="c-lvgate-h">
           <LockIcon /> 아직 잠겨 있어요
         </h2>
+        {prevStatus === "soon" ? (
+          <p className="c-p">앞 레벨이 아직 준비 중이에요. 앞 레벨이 열리고 그 레벨을 끝내면 이 레벨이 열려요.</p>
+        ) : (
+          <p className="c-p">
+            앞 레벨을 먼저 끝내 주세요. 레벨 {level - 1}
+            {eulReul(level - 1)} 끝내면 열려요.
+          </p>
+        )}
+        {back}
+      </section>
+    );
+  } else if (noTrack) {
+    card = (
+      <section className="c-lvgate" aria-labelledby="c-lvgate-h">
+        <h2 id="c-lvgate-h" className="c-lvgate-h">
+          트랙을 정하는 중이에요
+        </h2>
         <p className="c-p">
-          앞 레벨을 먼저 끝내 주세요. 레벨 {level - 1}
-          {eulReul(level - 1)} 끝내면 열려요.
+          레벨 4부터 레벨 10까지는 내 트랙에 맞춘 레벨이에요. 아직 트랙이 정해지지 않았어요. 트랙이 정해지면 이
+          자리에 내 트랙의 레벨이 나타나요.
         </p>
-        <Link href={`/app/course?level=${level - 1}`} className="nb-btn nb-btn-white c-btn">
-          레벨 {level - 1} 보기
-        </Link>
       </section>
     );
   } else {
@@ -133,6 +165,7 @@ export function LevelGate({
           </b>{" "}
           여는 날짜는 아직 정해지지 않았어요. 열리면 이 레벨 지도에 바로 나타나요.
         </p>
+        {waitlist ? <LevelWaitlist course={waitlist.course} level={level} joined={waitlist.joined} /> : back}
       </section>
     );
   }
