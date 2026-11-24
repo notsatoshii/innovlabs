@@ -10,7 +10,10 @@
 // The script uses its own fixture missions, never the real course: it
 // upserts them into course_content with the service role as spine0 Levels 11
 // and 12 (spine0 has Levels 1 to 3 only, so no learner sees them) with ids
-// M12.Z1, M12.Z2, M12.Z3, S12Z, M11.Z1, M11.Z2, S11Z, and deletes them at the
+// M12.Z1, M12.Z2, M12.Z3, S12Z, M11.Z1, M11.Z2, S11Z, plus M12.W1 on spine2
+// Level 12 (where the level map puts Level 12; spine2 has no real content
+// yet, so for the seconds the check runs a learner's map may show a fixture
+// Level 12 as paid), and deletes them at the
 // end, with the two accounts' course_local rows for them and their spine0
 // Level 12 course_interest rows. It
 // resets the two accounts' course rows for those missions first and removes
@@ -36,6 +39,11 @@
 // the mission does not have; "tell me when Level N opens" writes one
 // course_interest row through POST /api/course/interest, only once the level
 // before it is done, no XP, a second tap adds nothing;
+// multi-level plumbing 2026-11-24: the /app/course level strip and its
+// `level` param (bad values open the default level), a 준비 중 level, a paid
+// level's preview card, a locked level once bought, the cross-level gate on a
+// level's first mission (route, state and mission page), and the skip page
+// and route taking the level (402 for a level not bought);
 // and RLS: a learner reads own course_xp, course_local and course_interest
 // rows only, cannot insert or update them, anon reads nothing.
 import { readFileSync } from "node:fs";
@@ -185,7 +193,16 @@ const Y2 = mission({
     screen("s2", "내 업무에", [{ t: "i", i: { id: "s2.r1", type: "I11", round: 1, steps: ["점검용이에요."], minChars: 10, xp: { part: "실습", right: 10 } } }]),
   ],
 });
-const FIXTURES = [Z1, Z2, Z3, S12, Y1, Y2, S11];
+// Multi-level map: one mission on spine2 Level 12, where the map puts Level 12
+// for every learner (spine2 has no real content yet). Paid until the check
+// grants spine2, then locked (Level 11 has no content, so it is never done).
+const W1 = mission({
+  id: "M12.W1", course: "spine2", level: 12, ord: 1, boss: true,
+  levelTitle: "점검 레벨", levelGoal: "점검용 레벨 목표예요.", title: "점검 유료 미션",
+  caps: { 예측: 10 },
+  screens: [screen("s1", "상황", [{ t: "i", i: i6("s1.p") }])],
+});
+const FIXTURES = [Z1, Z2, Z3, S12, Y1, Y2, S11, W1];
 /** A work_map draft body for PUT /api/drafts/work_map with two rows of the given kinds. */
 const draft = (kinds) => ({
   data: {
@@ -273,6 +290,85 @@ try {
     if (grant.error) throw new Error(`grants: ${grant.error.message}`);
     const theirs = await restRows(`course_entitlement?select=id&user_id=eq.${other.id}`, learner.token);
     check("a learner cannot read another learner's entitlement", theirs.status === 200 && theirs.rows?.length === 0, theirs);
+  }
+  // --- Multi-level map (/app/course?level=N): param, soon, paid, locked ---
+  {
+    const page = async (path) => {
+      const res = await fetch(BASE + path, { headers: { cookie: learner.cookie }, redirect: "manual" });
+      const html = res.status === 200 ? await res.text() : "";
+      // A redirect after streaming began (the /app loading boundary) comes as a meta refresh.
+      const meta = /<meta[^>]*id="__next-page-redirect"[^>]*content="[^"]*url=([^"]+)"/.exec(html)?.[1] ?? "";
+      const location = (res.headers.get("location") ?? meta).replace(/&amp;/g, "&");
+      return { status: res.status, location, redirected: (res.status >= 300 && res.status < 400) || !!meta, html };
+    };
+    const chips = (html) => [...html.matchAll(/<a[^>]*c-lvchip[^>]*>/g)].map((m) => m[0]);
+    const current = (html) => {
+      const tag = chips(html).find((t) => t.includes('aria-current="page"'));
+      return tag ? Number(/level=(\d+)/.exec(tag)?.[1]) : null;
+    };
+    const chipState = (html, n) => /is-(done|open|locked|paid|soon)/.exec(chips(html).find((t) => t.includes(`level=${n}"`)) ?? "")?.[1] ?? null;
+
+    const home = await page("/app/course");
+    const start = current(home.html);
+    check("map: twelve level chips, one current", home.status === 200 && chips(home.html).length === 12 && start !== null, { status: home.status, chips: chips(home.html).length });
+    check("map: Level 2 is soon (no content), Level 12 paid (the fixture, not bought)", chipState(home.html, 2) === "soon" && chipState(home.html, 12) === "paid", [chipState(home.html, 2), chipState(home.html, 12)]);
+    const bad = [];
+    for (const raw of ["abc", "0", "13", "99", "01", "1.5", "-1", ""]) {
+      const r = await page(`/app/course?level=${encodeURIComponent(raw)}`);
+      if (r.status !== 200 || current(r.html) !== start) bad.push({ raw, status: r.status, current: current(r.html) });
+    }
+    const twice = await page("/app/course?level=2&level=3");
+    if (twice.status !== 200 || current(twice.html) !== start) bad.push({ raw: "2&3", status: twice.status, current: current(twice.html) });
+    check("level param: a bad value opens the default level", bad.length === 0, bad);
+    const one = await page("/app/course?level=1");
+    check("level param: ?level=1 shows Level 1", one.status === 200 && current(one.html) === 1, current(one.html));
+
+    const soon = await page("/app/course?level=2");
+    check("soon level: the 준비 중 card", soon.status === 200 && current(soon.html) === 2 && soon.html.includes("아직 준비 중이에요") && !soon.html.includes("/app/course/m/"), current(soon.html));
+
+    const paid = await page("/app/course?level=12");
+    check(
+      "paid level: title, goal and mission titles from the preview, the paid note, no mission link",
+      paid.status === 200 &&
+        current(paid.html) === 12 &&
+        paid.html.includes("점검 레벨") &&
+        paid.html.includes("점검용 레벨 목표예요.") &&
+        paid.html.includes("점검 유료 미션") &&
+        paid.html.includes("이 레벨은 수강 신청을 하신 뒤에 열려요.") &&
+        !paid.html.includes("/app/course/m/M12.W1"),
+      current(paid.html),
+    );
+    const skipBody = { cards: ["p", "j"], pick: "B", spotTaps: [], seconds: 10 };
+    const paidSkip = await post("/api/course/skip", { level: 12, ...skipBody }, learner);
+    check("skip route: Level 12 without a course takes spine2; not bought -> 402", paidSkip.status === 402 && paidSkip.json?.error === "not_entitled", paidSkip);
+    const paidMission = await post("/api/course/progress", { missionId: "M12.W1", screen: 0 }, learner);
+    check("paid fixture mission -> 402 not_entitled", paidMission.status === 402, paidMission);
+
+    const grant = await admin.from("course_entitlement").insert({ user_id: learner.id, courses: ["spine2"], source: "grant", note: "zz_check" });
+    if (grant.error) throw new Error(`spine2 grant: ${grant.error.message}`);
+    const locked = await page("/app/course?level=12");
+    check(
+      "locked level: bought but Level 11 not done -> 'finish the previous level first', missions listed, no mission link",
+      locked.status === 200 &&
+        current(locked.html) === 12 &&
+        chipState(locked.html, 12) === "locked" &&
+        locked.html.includes("앞 레벨을 먼저 끝내 주세요") &&
+        locked.html.includes("점검 유료 미션") &&
+        !locked.html.includes("/app/course/m/M12.W1"),
+      { current: current(locked.html), state: chipState(locked.html, 12) },
+    );
+    const gated = await post("/api/course/progress", { missionId: "M12.W1", screen: 0 }, learner);
+    check("cross-level gate: the first mission of a level waits for the level before it -> 409", gated.status === 409 && gated.json?.error === "mission_locked", gated);
+    const st = await get("/api/course/state?course=spine2&level=12", learner);
+    check("state spine2 L12: its first mission is locked", st.status === 200 && st.json?.data?.missions?.[0]?.status === "locked", st.json?.data?.missions);
+    const playPage = await page("/app/course/m/M12.W1");
+    check("mission page of a gated mission -> back to its level with the locked note", playPage.redirected && playPage.location.includes("level=12") && playPage.location.includes("note=locked"), playPage);
+    const noSkip = await post("/api/course/skip", { level: 12, ...skipBody }, learner);
+    check("skip route: bought level without a skip test -> 404", noSkip.status === 404 && noSkip.json?.error === "no_skip_test", noSkip);
+    const skipPage = await page("/app/course/skip?level=12");
+    check("skip page ?level=12 (no test there) -> back to Level 12 with the skip note", skipPage.redirected && skipPage.location.includes("level=12") && skipPage.location.includes("note=skip"), skipPage);
+    const skipBad = await page("/app/course/skip?level=abc");
+    check("skip page with a bad level -> back to the map with the skip note", skipBad.redirected && skipBad.location.includes("note=skip"), skipBad);
   }
   // --- Anon and no profile ---
   for (const [method, path] of [["POST", "/api/course/answer"], ["POST", "/api/course/step"], ["POST", "/api/course/progress"], ["POST", "/api/course/skip"], ["POST", "/api/course/local"], ["POST", "/api/course/interest"], ["GET", "/api/course/state?course=spine0&level=12"]]) {
@@ -412,7 +508,7 @@ try {
   {
     const st = await get("/api/course/state?course=spine0&level=12", learner);
     check("state: Z1 done, Z2 open, badge earned, skip test no longer offered", st.json?.data?.missions?.[0]?.status === "done" && st.json.data.missions[1].status === "open" && st.json.data.badges.find((b) => b.id === "zz_check_badge")?.earned === true && st.json.data.skipTest.available === false, st.json?.data);
-    const skip = await post("/api/course/skip", { level: 12, cards: ["p", "j"], pick: "B", spotTaps: ["지어낸 숫자 99% 상승이에요."], seconds: 10 }, learner);
+    const skip = await post("/api/course/skip", { course: "spine0", level: 12, cards: ["p", "j"], pick: "B", spotTaps: ["지어낸 숫자 99% 상승이에요."], seconds: 10 }, learner);
     check("skip test once a mission is done -> 409 not_available", skip.status === 409 && skip.json?.error === "not_available", skip);
 
     const early = await progress({ missionId: "M12.Z2", screen: 2, done: true });
@@ -491,7 +587,7 @@ try {
   {
     const st = await get("/api/course/state?course=spine0&level=11", learner);
     check("state L11: skip test offered", st.json?.data?.skipTest?.available === true && st.json.data.skipTest.result === null, st.json?.data);
-    const bodyBad = await post("/api/course/skip", { level: 11, cards: "p", pick: "B", spotTaps: [], seconds: 1 }, learner);
+    const bodyBad = await post("/api/course/skip", { course: "spine0", level: 11, cards: "p", pick: "B", spotTaps: [], seconds: 1 }, learner);
     check("skip with a bad body -> 400", bodyBad.status === 400, bodyBad);
     const start = await progress({ missionId: "S11Z", screen: 0 });
     check(
@@ -509,13 +605,13 @@ try {
     check("progress cannot finish a skip test", doneSkip.status === 400, doneSkip);
     // Past the 3-minute clock on the server: the clock is a display only now.
     await admin.from("course_progress").update({ updated_at: new Date(Date.now() - 240 * 1000).toISOString() }).eq("user_id", learner.id).eq("mission_id", "S11Z");
-    const pass = await post("/api/course/skip", { level: 11, cards: ["p", "j"], pick: "B", spotTaps: ["계산한 값 +8%예요.", "첫 문장이에요.", "지어낸 숫자 99% 상승이에요."], seconds: 30 }, learner);
+    const pass = await post("/api/course/skip", { course: "spine0", level: 11, cards: ["p", "j"], pick: "B", spotTaps: ["계산한 값 +8%예요.", "첫 문장이에요.", "지어낸 숫자 99% 상승이에요."], seconds: 30 }, learner);
     check("skip pass credits the skippable items (4 x 5), past the clock; a neutral tap uses no tap", pass.status === 200 && pass.json?.data?.result === "passed" && pass.json.data.credited === 20, pass);
     const played = await answer({ missionId: "M11.Z1", interactionId: "s1.sort", itemKey: "c1", answer: "p" });
     check("a credited item pays 0 when played", played.status === 200 && played.json?.data?.amount === 0 && played.json.data.missionXp === 20, played);
     const notCredited = await answer({ missionId: "M11.Z1", interactionId: "s2.p", answer: "b" });
     check("an unskippable item still pays", notCredited.json?.data?.amount === 10, notCredited);
-    const twice = await post("/api/course/skip", { level: 11, cards: ["j", "p"], pick: "A", spotTaps: [], seconds: 999 }, learner);
+    const twice = await post("/api/course/skip", { course: "spine0", level: 11, cards: ["j", "p"], pick: "A", spotTaps: [], seconds: 999 }, learner);
     check(
       "skip test one attempt: a repeat gets the stored pass back, credits nothing new (review P1-2)",
       twice.status === 200 && twice.json?.data?.result === "passed" && twice.json.data.replay === true && twice.json.data.credited === 0,
