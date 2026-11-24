@@ -1,5 +1,9 @@
 # Project: AI Workflow Course Funnel (Korean market)
 
+> Scope: many sessions open in this folder for other work (agentOS, LEVER, Duet, YouTube, second brain).
+> The rules below cover only this repo's funnel app and `site/`. For other work, follow the global
+> CLAUDE.md and edit that project's own folder by absolute path.
+
 ## What this is
 A B2C/B2B funnel website + web app for a Korean AI-workflow education platform.
 Flow: landing page → entry fork (employee/solopreneur/student) → 10-min survey →
@@ -33,29 +37,21 @@ the spec wins — flag the conflict, don't silently improvise.
 6. Solopreneur and student fork paths are 3-screen waitlist stubs in v1 (see spec).
 7. schema_version and path fields stored on every survey response.
 
-## Build phases (work in this order)
-1. Scaffold + survey flow with in-memory state (no backend yet): fork screen,
-   employee survey (all 19 questions), live routing logic, teaser screen.
-   Build BOTH Q5 variants (8-row grid AND 8 sequential questions) behind a toggle —
-   we are A/B testing this in a pilot.
-2. Supabase integration: schema, auth (email first, Kakao OAuth second), consent
-   screen at registration (개인정보보호법: purpose, retention, deletion right).
-3. One-pager generation endpoint + template rendering. Track fact sheets as
-   static content files.
-4. Landing page (B2C) + thin B2B partner page with org_code invite links.
-5. B2B org report (batch aggregation, group-size rule).
+## Layout
+- Next.js funnel/app at the repo root (app.innovlab.me, droplet /opt/funnel, port 3100).
+- `site/` is the Astro marketing site (innovlab.me), published with `site/deploy/publish.sh`
+  from `main` only. Curriculum sources live in `docs/curriculum/`.
+- Phase plans and what is live: `docs/app/phases/`. Q5 keeps both variants (grid and
+  sequential) behind a toggle for the pilot A/B test.
 
 ## Working style
-- Plan before implementing anything that touches more than 2-3 files; show me the
-  plan first.
-- Small commits with clear messages. Set up git from the start.
+- A new feature or build that touches more than 2-3 files: show me the plan in plain words
+  first, then build it through without more asks. Fixes, polish and phases already in an
+  approved plan need no plan step.
+- Small commits with clear messages.
 - When uncertain about a product decision not covered by the spec, ask — don't guess.
 
-## Working across machines
-- Auto-memory for this repo lives in `~/claude-workspace/memory/innovlabs`, a private repo
-  (notsatoshii/claude-workspace) cloned at `~/claude-workspace` on every machine. The path is
-  set in `.claude/settings.json`; the repo's README covers setup on a new machine.
-- Before switching machines say `/handoff`. On arrival say `/handoff read` and start from
-  the newest entry in `~/claude-workspace/handoff.md`.
-- Never write secrets into memory or handoff entries. This repo is public; nothing personal
-  belongs in it.
+## Public repo
+This repo is public. Nothing personal and no secrets belong in it. Auto-memory lives in
+`~/claude-workspace/memory/innovlabs` (path set in `.claude/settings.json`); machine switching
+is handled by the workspace hooks described in the global CLAUDE.md.
