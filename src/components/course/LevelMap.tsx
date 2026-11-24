@@ -8,7 +8,7 @@
 // next mission's dot pulses, the boss dot wobbles, the coach bubble pops in.
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { LevelState, MissionState } from "@/lib/course/types";
 import { Coach } from "./Coach";
 import { LevelEndCard, type LevelEnd } from "./RewardScreen";
@@ -20,7 +20,7 @@ function ieyo(word: string): string {
   return (c - 0xac00) % 28 > 0 ? "이에요" : "예요";
 }
 
-function LockIcon() {
+export function LockIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
       <rect x="5" y="11" width="14" height="10" rx="2" />
@@ -80,12 +80,20 @@ export function LevelMap({
   state,
   note,
   levelEnd = null,
+  strip = null,
+  kicker = "월드 0 · 기초",
 }: {
   state: LevelState;
   note?: string | null;
   /** What comes after the level; shown once the boss is done. */
   levelEnd?: LevelEnd | null;
+  /** The way between levels (LevelStrip), under the header. */
+  strip?: ReactNode;
+  /** The line over the level's title. */
+  kicker?: string;
 }) {
+  // Level 1 keeps its plain link; other levels name theirs.
+  const skipHref = state.level === 1 ? "/app/course/skip" : `/app/course/skip?level=${state.level}`;
   const pct = state.xpMax > 0 ? Math.min(100, Math.round((state.xp / state.xpMax) * 100)) : 0;
   const nextMission = state.missions.find((m) => m.status === "open") ?? null;
   const nextId = nextMission?.id ?? null;
@@ -98,13 +106,15 @@ export function LevelMap({
         <Link href="/app/courses" className="self-start py-1 text-sm font-bold underline underline-offset-4">
           ← 코스로
         </Link>
-        <p className="c-kicker">월드 0 · 기초</p>
+        <p className="c-kicker">{kicker}</p>
         <h1 className="text-[28px] leading-tight">
           레벨 {state.level}
           {state.title ? ` · ${state.title}` : ""}
         </h1>
         {state.goal && <p className="c-small">{state.goal}</p>}
       </header>
+
+      {strip}
 
       {note && (
         <p className="c-note" role="status">
@@ -136,7 +146,7 @@ export function LevelMap({
       </div>
 
       {state.skipTest.available && (
-        <Link href="/app/course/skip" className="c-skipcard">
+        <Link href={skipHref} className="c-skipcard">
           <span>
             <b>건너뛰기 시험</b>
             <small>약 3분 · 한 번만 볼 수 있어요 · 미션을 시작하면 사라져요</small>

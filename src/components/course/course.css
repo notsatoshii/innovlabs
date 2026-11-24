@@ -157,7 +157,10 @@
     font-size: 13px;
     color: var(--course-muted);
   }
-  .c-net button {
+  .c-net button,
+  .c-net a {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
     font-weight: 700;
     text-decoration: underline;
@@ -1537,6 +1540,91 @@
     border-radius: 12px;
     background: var(--course-xp-soft);
     font-size: 14px;
+  }
+
+  /* The way between levels: a row of twelve chips that scrolls inside itself. */
+  .c-lvstrip {
+    display: flex;
+    gap: 8px;
+    margin: 0 -2px;
+    padding: 2px 2px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    list-style: none;
+  }
+  .c-lvchip {
+    flex: none;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 92px;
+    min-height: 64px;
+    padding: 8px 10px;
+    border-radius: var(--course-radius-sm);
+    background: var(--course-glass);
+    border: 1px solid var(--course-line);
+    color: var(--course-ink);
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .c-lvchip b {
+    font-family: var(--course-display);
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .c-lvchip .c-lvname {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--course-muted);
+  }
+  .c-lvchip .c-lvstate {
+    font-weight: 800;
+    color: var(--course-muted);
+  }
+  .c-lvchip.is-open .c-lvstate {
+    color: var(--course-accent);
+  }
+  .c-lvchip.is-done .c-lvstate {
+    color: var(--course-good);
+  }
+  .c-lvchip.is-paid .c-lvstate {
+    color: var(--course-judge);
+  }
+  .c-lvchip.is-soon,
+  .c-lvchip.is-locked {
+    background: var(--course-soft);
+  }
+  .c-lvchip.is-current {
+    border: 2px solid var(--course-ink);
+    box-shadow: var(--course-lip-soft);
+  }
+  .c-lvchip:focus-visible {
+    outline: 3px solid var(--course-focus);
+    outline-offset: 2px;
+  }
+
+  /* A level that does not play yet: locked, paid or 준비 중. */
+  .c-lvgate {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--course-radius);
+    background: var(--course-glass);
+    border: 1.5px dashed var(--course-line-strong);
+  }
+  .c-lvgate-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--course-display);
+    font-weight: 400;
+    font-size: 20px;
   }
 
   /* The end before done was accepted: a screen whose step is not recorded. */
