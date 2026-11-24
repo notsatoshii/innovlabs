@@ -11,6 +11,7 @@ import { getSession } from "@/lib/auth/session";
 import { getMyConfirmedTrack } from "@/lib/courses/queries";
 import { getMissionGate } from "@/lib/course/access";
 import { getMission } from "@/lib/course/content";
+import { getLevelOverview } from "@/lib/course/overview";
 import { resumeScreen } from "@/lib/course/score";
 import { resolveMissionFor, trackNameOf } from "@/lib/course/slots";
 import { getLevelState, readXpRows } from "@/lib/course/state";
@@ -41,9 +42,9 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
   if (!mission) {
     // Hidden by the content policy (0014) when the level is not bought.
     const gate = await getMissionGate(missionId);
-    redirect(gate && !gate.allowed ? "/app/course?note=paid" : "/app/course?note=missing");
+    redirect(gate && !gate.allowed ? `/app/course?level=${gate.level}&note=paid` : "/app/course?note=missing");
   }
-  if (mission.kind === "skip_test") redirect("/app/course/skip");
+  if (mission.kind === "skip_test") redirect(mission.level === 1 ? "/app/course/skip" : `/app/course/skip?level=${mission.level}`);
 
   let level: LevelState | null = null;
   try {
@@ -54,7 +55,18 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
   const index = level?.missions.findIndex((m) => m.id === mission.id) ?? -1;
   const state = level && index >= 0 ? level.missions[index] : null;
   if (!level || !state) redirect("/app/course?note=missing");
-  if (state.status === "locked") redirect("/app/course?note=locked");
+  if (state.status === "locked") redirect(`/app/course?level=${mission.level}&note=locked`);
+
+  // The boss's end card names the next level as this learner sees it.
+  const nextInfo = mission.boss
+    ? await getLevelOverview(user.id)
+        // A mission off the learner's map (another track, check fixtures) keeps the old card.
+        .then((all) => (all[mission.level - 1]?.course === mission.course ? (all[mission.level] ?? null) : undefined))
+        .catch((e: unknown) => {
+          console.error("course level overview failed:", (e as Error).message);
+          return undefined;
+        })
+    : undefined;
 
   const [resolved, own, rows, confirmed, localRow, interested] = await Promise.all([
     resolveMissionFor(mission, profile, { keepLive: true }),
@@ -69,7 +81,13 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
           }),
     getMyConfirmedTrack(),
     loadCourseLocal(user.id, mission.id),
-    mission.boss ? loadInterest(user.id, mission.course, mission.level + 1) : Promise.resolve(false),
+    !mission.boss || nextInfo === null
+      ? Promise.resolve(false)
+      : nextInfo === undefined
+        ? loadInterest(user.id, mission.course, mission.level + 1)
+        : nextInfo.course
+          ? loadInterest(user.id, nextInfo.course, nextInfo.level)
+          : Promise.resolve(false),
   ]);
 
   const next = level.missions[index + 1];
@@ -88,6 +106,8 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
         candidate1: own.drillTask,
         card: own.drill.card ?? null,
         interested,
+        // Undefined when the overview could not be read: the card falls back to 준비 중.
+        next: nextInfo ? { level: nextInfo.level, course: nextInfo.course, status: nextInfo.status, title: nextInfo.title } : nextInfo,
       }
     : null;
 

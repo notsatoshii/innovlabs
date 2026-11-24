@@ -14,9 +14,10 @@
 // requestAnimationFrame): the hidden review pane does not run animation
 // frames.
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import type { MissionContent, XpPart } from "@/lib/course/types";
+import type { LevelStatus } from "@/lib/course/levels";
 import type { DrillDraft, Round2Card, WorkMapDraft } from "@/lib/courses/types";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import { resolveSlots, type LiveValues, type SlotValues } from "@/lib/course/fill";
@@ -47,6 +48,16 @@ export interface LevelEnd {
   card: Round2Card | null;
   /** The learner asked to be told when the next level opens (course_interest). */
   interested: boolean;
+  /** The next level for this learner (overview.ts); null after Level 12 or when it could not be read. */
+  next?: NextLevel | null;
+}
+
+export interface NextLevel {
+  level: number;
+  /** Its course for this learner; null for Levels 4–10 without a track. */
+  course: string | null;
+  status: LevelStatus;
+  title: string;
 }
 
 /** What the player holds for the saved lines and the export (MissionContent.saved / export). */
@@ -104,7 +115,18 @@ function eunNeun(n: number): string {
  * graded.
  */
 export function LevelEndCard({ end }: { end: LevelEnd }) {
-  const next = end.level + 1;
+  // Everything above the next level's block is Level 1's own text (its
+  // artifacts and this week's action); later levels say only that they are done.
+  if (end.level !== 1) {
+    return (
+      <section className="c-levelend" aria-labelledby="c-levelend-h">
+        <h2 id="c-levelend-h" className="c-h">
+          레벨 {end.level} 완료
+        </h2>
+        <NextLevelBlock end={end} />
+      </section>
+    );
+  }
   // 을/를 follows the task name itself, not the quote around it.
   const task = end.candidate1 ? (
     <>
@@ -160,8 +182,7 @@ export function LevelEndCard({ end }: { end: LevelEnd }) {
         </div>
       </div>
 
-      <div className="c-levelnext">
-        <h3 className="c-h3">레벨 {next} · 하네스</h3>
+      <NextLevelBlock end={end}>
         {end.trackName && (
           <p className="c-p">
             {end.trackFrom === "staff" ? "강사진이 확인한 트랙은 " : "설문으로 추천된 트랙은 "}
@@ -176,16 +197,67 @@ export function LevelEndCard({ end }: { end: LevelEnd }) {
           끝나면 내 문서 종류에 맞춘 한 장짜리 하네스 2장과, 고친 것을 규칙으로 되돌려 넣기 시작한 교정
           기록이 남아요.
         </p>
-        <p className="c-p">
-          <b>
-            레벨 {next}
-            {eunNeun(next)} 아직 준비 중이에요.
-          </b>{" "}
-          여는 날짜는 아직 정해지지 않았어요. 열리면 이 레벨 지도에 바로 나타나요.
-        </p>
-        <LevelWaitlist course={end.course} level={next} joined={end.interested} />
-      </div>
+      </NextLevelBlock>
     </section>
+  );
+}
+
+/**
+ * The next level's block on the end card: open (or already done) links to
+ * it, paid links to its preview with the paid note, 준비 중 keeps the
+ * "tell me when it opens" tap. `children` is what the level says about the
+ * next one (Level 1's harness text). Without overview data (`end.next`
+ * undefined) the next level counts as 준비 중, as before.
+ */
+function NextLevelBlock({ end, children }: { end: LevelEnd; children?: ReactNode }) {
+  if (end.next === null || end.level >= 12) return null;
+  const next = end.next?.level ?? end.level + 1;
+  const status: LevelStatus = end.next?.status ?? "soon";
+  const course = end.next === undefined ? end.course : end.next.course;
+  // Level 2's name is known to Level 1's text before its content exists.
+  const title = end.next?.title || (end.level === 1 ? "하네스" : "");
+  const href = `/app/course?level=${next}`;
+  return (
+    <div className="c-levelnext">
+      <h3 className="c-h3">
+        레벨 {next}
+        {title ? ` · ${title}` : ""}
+      </h3>
+      {children}
+      {status === "soon" && (
+        <>
+          <p className="c-p">
+            <b>
+              레벨 {next}
+              {eunNeun(next)} 아직 준비 중이에요.
+            </b>{" "}
+            여는 날짜는 아직 정해지지 않았어요. 열리면 이 레벨 지도에 바로 나타나요.
+          </p>
+          {course && <LevelWaitlist course={course} level={next} joined={end.interested} />}
+        </>
+      )}
+      {status === "paid" && (
+        <>
+          <p className="c-p">
+            레벨 {next}
+            {eunNeun(next)} 수강 신청을 하신 뒤에 열려요.
+          </p>
+          <Link href={href} className="nb-btn nb-btn-white c-btn">
+            레벨 {next} 미리 보기
+          </Link>
+        </>
+      )}
+      {(status === "open" || status === "locked") && (
+        <Link href={href} className="nb-btn nb-btn-primary c-btn">
+          레벨 {next} 시작하기
+        </Link>
+      )}
+      {status === "done" && (
+        <Link href={href} className="nb-btn nb-btn-white c-btn">
+          레벨 {next} 보기
+        </Link>
+      )}
+    </div>
   );
 }
 
