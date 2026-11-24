@@ -746,9 +746,12 @@ function EndPending({
       <div className="flex flex-col gap-3" role="alert">
         <h2 className="c-h">미션을 아직 끝내지 못했어요</h2>
         <NetLine error={finish.error} onRetry={onRetry} />
-        <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
-          레벨 지도로
-        </Link>
+        {/* Not bought: the line itself links to the level map. */}
+        {finish.error.kind !== "paid" && (
+          <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+            레벨 지도로
+          </Link>
+        )}
       </div>
     );
   }

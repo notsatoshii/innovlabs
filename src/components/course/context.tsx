@@ -15,6 +15,7 @@
 // new screen, and before the mission's end (review P0-1).
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { DraftHandle } from "@/components/lab/useDraft";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import type { DrillDraft, WorkMapDraft } from "@/lib/courses/types";
@@ -59,7 +60,7 @@ export function ownMaterial(local: LocalState): boolean {
  * (after signing in again); the others cannot, and say what is wrong.
  */
 export interface CallError {
-  kind: "network" | "signed_out" | "locked" | "invalid" | "refused";
+  kind: "network" | "signed_out" | "locked" | "invalid" | "refused" | "paid";
   /** The route's error code ("not_verified", "steps_missing", …), when it answered. */
   code?: string;
   problems: string[];
@@ -70,6 +71,8 @@ export type CallResult<T> = { ok: true; data: T } | { ok: false; error: CallErro
 export function errorOf(status: number, code: string | undefined, problems: string[]): CallError {
   if (status === 401) return { kind: "signed_out", code, problems };
   if (status === 409 && code === "mission_locked") return { kind: "locked", code, problems };
+  // The level is not bought (0014; request.ts loadPlayable): a resend cannot help.
+  if (status === 402) return { kind: "paid", code, problems };
   // The first try of a card has not landed yet: the retry goes through once it has.
   if (status === 409 && code === "retry_not_allowed") return { kind: "network", code, problems };
   if (status === 422 || (status === 409 && code === "steps_missing")) return { kind: "invalid", code, problems };
@@ -143,6 +146,8 @@ export function errorText(e: CallError): string {
     }
     case "refused":
       return "이 단계를 기록하지 못했어요. 화면을 새로 고친 뒤 다시 해 주세요.";
+    case "paid":
+      return "이 미션은 수강 신청을 하신 뒤에 열려요.";
   }
 }
 
@@ -349,6 +354,8 @@ export function useSessionDraft<T>(key: string, initial: T | (() => T)) {
 
 /** The line under an interaction whose call failed: why, and 다시 보내기 when a resend can help. */
 export function NetLine({ error, onRetry }: { error: CallError | null; onRetry: () => void }) {
+  // Nullable: a NetLine outside the player still renders.
+  const level = useContext(PlayerContext)?.mission.level ?? null;
   if (!error) return null;
   return (
     <div className={`c-net${retryable(error) ? "" : " is-hard"}`} role="status">
@@ -357,6 +364,9 @@ export function NetLine({ error, onRetry }: { error: CallError | null; onRetry: 
         <button type="button" onClick={onRetry}>
           다시 보내기
         </button>
+      )}
+      {error.kind === "paid" && (
+        <Link href={level && level > 1 ? `/app/course?level=${level}` : "/app/course"}>레벨 지도로</Link>
       )}
     </div>
   );
