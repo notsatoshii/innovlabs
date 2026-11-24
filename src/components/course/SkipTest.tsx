@@ -53,11 +53,14 @@ function clock(s: number): string {
 
 export default function SkipTest({
   test,
+  course,
   level,
   firstMission,
   runningFor = null,
 }: {
   test: MissionContent;
+  /** The level's course (spine0 for Levels 1–3); sent with the result. */
+  course?: MissionContent["course"];
   level: number;
   firstMission: { id: string; title: string } | null;
   /** Seconds the clock has already run (the test was opened before), or null. */
@@ -86,7 +89,7 @@ export default function SkipTest({
     setSendState("sending");
     const seconds = startedAt ? Math.min(9999, Math.round((nowMs() - startedAt) / 1000)) : 0;
     const padded = Array.from({ length: cardCount }, (_, k) => cards[k] ?? "");
-    const body: SkipRequest = { level, cards: padded, pick, spotTaps: taps, seconds };
+    const body: SkipRequest = { ...(course ? { course } : {}), level, cards: padded, pick, spotTaps: taps, seconds };
     try {
       const res = await fetch("/api/course/skip", {
         method: "POST",
@@ -108,7 +111,8 @@ export default function SkipTest({
       // falls through to the retry line
     }
     setSendState("failed");
-  }, [cardCount, cards, level, pick, startedAt, taps]);
+  }, [cardCount, cards, course, level, pick, startedAt, taps]);
+  const mapHref = level === 1 ? "/app/course" : `/app/course?level=${level}`;
 
   const go = useCallback((to: number) => setIndex(to), []);
 
@@ -193,7 +197,7 @@ export default function SkipTest({
       </div>
       <div className="nb-card c-player">
         <div className="c-top">
-          <Link href="/app/course" className="c-back" aria-label="레벨 지도로">
+          <Link href={mapHref} className="c-back" aria-label="레벨 지도로">
             ← 지도
           </Link>
           <div className="c-rail" aria-hidden>
@@ -224,6 +228,7 @@ export default function SkipTest({
             </>
           ) : (
             <ResultView
+              mapHref={mapHref}
               result={result}
               sending={sendState === "sending"}
               failed={sendState === "failed"}
@@ -357,7 +362,9 @@ function ResultView({
   cardCount,
   seconds,
   firstMission,
+  mapHref,
 }: {
+  mapHref: string;
   result: SkipResult | null;
   sending: boolean;
   failed: boolean;
@@ -372,7 +379,7 @@ function ResultView({
     return (
       <div className="flex flex-col gap-3" role="status">
         <p className="c-p">이 시험은 지금 볼 수 없어요. 미션을 이미 시작했거나 끝낸 경우예요.</p>
-        <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+        <Link href={mapHref} className="nb-btn nb-btn-white c-btn">
           레벨 지도로
         </Link>
       </div>
@@ -422,7 +429,7 @@ function ResultView({
             미션 {firstMission.id.replace(/^M/, "")}로
           </Link>
         )}
-        <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+        <Link href={mapHref} className="nb-btn nb-btn-white c-btn">
           레벨 지도로
         </Link>
       </div>

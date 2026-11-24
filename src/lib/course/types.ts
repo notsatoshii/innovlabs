@@ -503,6 +503,8 @@ export interface InterestResponse {
 /** POST /api/course/skip — the skip test's result; on pass the server
  *  credits the skippable screens' XP in the level (game design §3.1). */
 export interface SkipRequest {
+  /** The level's course; without it the route takes the level's course for this learner (levels.ts courseForLevel). */
+  course?: MissionContent["course"];
   level: number;
   cards: string[]; // answers in card order
   pick: string;

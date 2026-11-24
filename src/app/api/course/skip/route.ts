@@ -22,13 +22,19 @@
 // for those items, so skipping never pays more than playing.
 //
 // Response: { result: "passed" | "failed", credited, cardsRight, cardsTotal,
-// pickRight, spotFound, inTime }. SkipRequest has no course; it defaults to
-// spine0 (skip tests exist for Levels 1 to 3) and an optional `course` is read.
+// pickRight, spotFound, inTime }. SkipRequest's `course` is optional; without
+// it the level's course for this learner is taken (spine0 for Levels 1 to 3,
+// the track for 4 to 10, spine2 for 11 and 12; levels.ts courseForLevel). The
+// test is also not offered before the level before it is done (state.ts),
+// and a level the learner has not bought answers 402 not_entitled.
 
 import { requireLearner, ok, bad } from "@/lib/auth/guards";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
+import { getLevelPreview, hasCourseAccess } from "@/lib/course/access";
 import { getLevelMissions, onPath, skipTestOf } from "@/lib/course/content";
+import { courseForLevel, isLevel } from "@/lib/course/levels";
+import { learnerTrackCode } from "@/lib/course/overview";
 import { gradeSkipTest, skipCredits } from "@/lib/course/score";
 import { getMissionAccess, readXpRows } from "@/lib/course/state";
 import { COURSES } from "@/lib/course/validate";
@@ -103,8 +109,14 @@ export async function POST(req: Request) {
   const read = await readCourseBody(req);
   if ("response" in read) return read.response;
   const b = read.body;
-  const course = b.course === undefined ? "spine0" : b.course;
   const level = b.level;
+  // Without a course, the level's course for this learner (levels.ts).
+  const course =
+    b.course === undefined
+      ? isLevel(level)
+        ? courseForLevel(level, level > 3 ? await learnerTrackCode() : null)
+        : null
+      : b.course;
   const cards = strings(b.cards, 30, 10);
   const spotTaps = strings(b.spotTaps, 20, 300);
   const pick = typeof b.pick === "string" && b.pick.length <= 40 ? b.pick : null;
@@ -127,7 +139,13 @@ export async function POST(req: Request) {
   const supabase = await supabaseServer();
   const all = await getLevelMissions(course, level);
   const test = skipTestOf(all);
-  if (!test) return bad("no_skip_test", 404);
+  if (!test) {
+    // The content policy (0014) hides a level the learner has not bought.
+    if (all.length === 0 && (await getLevelPreview(course, level)) && !(await hasCourseAccess(course, level))) {
+      return bad("not_entitled", 402);
+    }
+    return bad("no_skip_test", 404);
+  }
   const path = onPath(all);
   const userId = auth.user.id;
 
