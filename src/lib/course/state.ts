@@ -6,8 +6,8 @@
 // Status of a mission on the path: done when done_at is set; open when every
 // mission it requires is done (default: the previous one by ord; the first
 // one requires nothing); locked otherwise. The first mission of a level above
-// 1 on the learner's map also waits for the previous level to be done (boss
-// done or skip test passed; overview.ts levelGateFor), and so does that
+// 1 also waits for the level its course's chain names (levels.ts gateRule:
+// boss done or skip test passed; overview.ts levelGateFor), and so does that
 // level's skip test. The skip test is never on the path.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -58,7 +58,7 @@ function isFirstOnPath(mission: MissionContent, path: MissionContent[]): boolean
 }
 
 /**
- * `levelGate`: whether the previous level is done, for a level the
+ * `levelGate`: whether the level it waits for is done, for a level the
  * cross-level gate applies to (overview.ts levelGateFor), else null. It locks
  * the level's first mission until then (levels.ts missionStatus).
  */
@@ -106,7 +106,12 @@ export async function readXpRows(
 
 export interface MissionAccess {
   status: MissionStatus;
-  /** When the mission opened: the latest done_at of what it requires (null when it requires nothing). */
+  /**
+   * When the mission opened: the latest done_at of what it requires and, for
+   * the first mission of a gated level, of the level it waits for (when that
+   * level was done: boss done_at or the skip pass). Null when it requires
+   * nothing and no gate applies (Level 1's first mission).
+   */
   openedAt: string | null;
   progress: ProgressLite | null;
 }

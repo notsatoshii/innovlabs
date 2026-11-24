@@ -960,7 +960,13 @@ export function validateLevel(missions: MissionContent[], known: ReadonlySet<str
     if (bosses[0].ord !== maxOrd) errors.push(`${where}: the boss ${bosses[0].id} is not last by ord`);
   }
   const pathIds = new Set(path.map((m) => m.id));
+  const firstOrd = path.length > 0 ? Math.min(...path.map((m) => m.ord)) : 0;
   for (const m of path) {
+    // An explicit empty list would open the mission with nothing before it
+    // done; only the level's first mission may require nothing.
+    if (Array.isArray(m.requires) && m.requires.length === 0 && m.ord !== firstOrd) {
+      errors.push(`${where}: ${m.id} has an empty requires (only the first mission may require nothing)`);
+    }
     for (const r of m.requires ?? []) {
       if (!pathIds.has(r) && !known.has(r)) errors.push(`${where}: ${m.id} requires unknown mission ${r}`);
       if (skips.some((s) => s.id === r)) errors.push(`${where}: ${m.id} requires the skip test ${r}`);

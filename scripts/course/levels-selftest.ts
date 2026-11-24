@@ -10,15 +10,18 @@ import {
   bossOf,
   courseForLevel,
   defaultLevel,
-  isCanonical,
+  gateRule,
   isPlayable,
   levelDoneAt,
   levelStatuses,
+  mapHref,
   missionStatus,
   parseLevelParam,
   previousLevel,
   type LevelFacts,
 } from "../../src/lib/course/levels";
+import { validateLevel } from "../../src/lib/course/validate";
+import type { MissionContent } from "../../src/lib/course/types";
 
 let pass = 0;
 let fail = 0;
@@ -40,8 +43,6 @@ check("twelve levels, 1..12", LEVELS.length === 12 && LEVELS[0] === 1 && LEVELS[
   );
   check("no track: levels 4-10 have no course", courseForLevel(4, null) === null && courseForLevel(10, null) === null && courseForLevel(3, null) === "spine0");
   check("out of range: no course", courseForLevel(0, "DOC") === null && courseForLevel(13, "DOC") === null && courseForLevel(2.5, "DOC") === null);
-  check("canonical: spine0 L1 yes, spine0 L12 no (fixtures), the track's L5 yes, another track's no",
-    isCanonical("spine0", 1, null) && !isCanonical("spine0", 12, "DOC") && isCanonical("DOC", 5, "DOC") && !isCanonical("RES", 5, "DOC"));
 }
 
 // --- The level param ---
@@ -54,13 +55,27 @@ check("twelve levels, 1..12", LEVELS.length === 12 && LEVELS[0] === 1 && LEVELS[
   check("level param: only \"1\"..\"12\" exactly", bad.length === 0, bad);
 }
 
-// --- Previous level ---
-check("previous of L1: none", previousLevel("spine0", 1, "DOC") === null);
-check("previous of spine0 L3: spine0 L2", eq(previousLevel("spine0", 3, "DOC"), { course: "spine0", level: 2 }));
-check("previous of the track's L4: spine0 L3", eq(previousLevel("DOC", 4, "DOC"), { course: "spine0", level: 3 }));
-check("previous of spine2 L11: the track's L10", eq(previousLevel("spine2", 11, "SAL"), { course: "SAL", level: 10 }));
-check("previous of spine2 L11 without a track: none", previousLevel("spine2", 11, null) === null);
-check("previous of a non-canonical level: same course, one down", eq(previousLevel("spine0", 12, "DOC"), { course: "spine0", level: 11 }));
+// --- The gate's chain (each course's own, whatever the learner's map shows) ---
+const lv = (course: string, level: number) => ({ kind: "level", course, level });
+check("gate: Level 1 has none", eq(gateRule("spine0", 1), { kind: "none" }) && eq(gateRule("DOC", 1), { kind: "none" }));
+check("gate: spine0 L2-3 wait for spine0's previous level", eq(gateRule("spine0", 2), lv("spine0", 1)) && eq(gateRule("spine0", 3), lv("spine0", 2)));
+check("gate: L3 -> L4 crosses courses (any track's L4 waits for spine0 L3)", eq(gateRule("DOC", 4), lv("spine0", 3)) && eq(gateRule("SMB", 4), lv("spine0", 3)));
+check("gate: a track's L5-10 wait for that track's previous level", eq(gateRule("RES", 5), lv("RES", 4)) && eq(gateRule("RES", 10), lv("RES", 9)));
+check("gate: L10 -> L11 crosses courses (spine2 L11 waits for Level 10 of any track)", eq(gateRule("spine2", 11), { kind: "anyTrack", level: 10 }));
+check("gate: spine2 L12 waits for spine2 L11", eq(gateRule("spine2", 12), lv("spine2", 11)));
+check(
+  "gate: only the fixture zone is exempt (spine0 above L3, spine2 below L11)",
+  eq(gateRule("spine0", 4), { kind: "none" }) && eq(gateRule("spine0", 12), { kind: "none" }) && eq(gateRule("spine2", 10), { kind: "none" }) && eq(gateRule("spine2", 2), { kind: "none" }),
+);
+check("gate: a track course off its map levels still has its chain", eq(gateRule("SMB", 2), lv("SMB", 1)) && eq(gateRule("SMB", 12), lv("SMB", 11)));
+check("gate: out of range has none", eq(gateRule("DOC", 13), { kind: "none" }) && eq(gateRule("DOC", 0), { kind: "none" }));
+
+// --- Previous level (the interest tap) ---
+check("previous of L1: none", previousLevel("spine0", 1) === null);
+check("previous of the track's L4: spine0 L3", eq(previousLevel("DOC", 4), lv("spine0", 3)));
+check("previous of spine2 L11: any track's L10", eq(previousLevel("spine2", 11), { kind: "anyTrack", level: 10 }));
+check("previous in the fixture zone: same course, one down", eq(previousLevel("spine0", 12), lv("spine0", 11)));
+check("map link carries the level", mapHref(1) === "/app/course?level=1" && mapHref(12) === "/app/course?level=12");
 
 // --- Level states ---
 const facts = (over: Partial<Record<number, Partial<LevelFacts>>>): LevelFacts[] =>
@@ -95,6 +110,13 @@ const facts = (over: Partial<Record<number, Partial<LevelFacts>>>): LevelFacts[]
   const s = levelStatuses(facts({ 1: { done: true }, 2: { done: true, hasContent: true, access: false }, 3: { hasContent: true, access: true } }));
   check("done wins over paid; L3 opens after L2 done", s[0] === "done" && s[1] === "done" && s[2] === "open" && defaultLevel(s) === 3, s);
 }
+{
+  // A track change: the map's Level 10 (new track) is not done, but Level 10 of the old track is.
+  const base = facts({ 10: { hasContent: true, access: true }, 11: { hasContent: true, access: true } });
+  const stuck = levelStatuses(base);
+  const kept = levelStatuses(base.map((f) => (f.level === 11 ? { ...f, prevDone: true } : f)));
+  check("L11 follows any track's Level 10 (prevDone override), not only the map's", stuck[10] === "locked" && kept[10] === "open", [stuck[10], kept[10]]);
+}
 check("missing facts count as soon", eq(levelStatuses([]).slice(0, 2), ["soon", "soon"]));
 check("playable: open and done only", isPlayable("open") && isPlayable("done") && !isPlayable("locked") && !isPlayable("paid") && !isPlayable("soon"));
 
@@ -114,6 +136,16 @@ check("gate: no gate (L1 or off the map) -> open", missionStatus({ done: false, 
 check("gate: explicit requires still apply", missionStatus({ done: false, requiresDone: false, first: true, levelGate: true }) === "locked");
 check("gate: only the first mission", missionStatus({ done: false, requiresDone: true, first: false, levelGate: false }) === "open");
 check("gate: a done mission stays done", missionStatus({ done: true, requiresDone: false, first: true, levelGate: false }) === "done");
+
+// --- Seed validator: an explicit empty requires only on the first mission ---
+{
+  const m = (id: string, ord: number, requires?: string[]) =>
+    ({ id, course: "spine0", level: 2, ord, ...(requires ? { requires } : {}) }) as unknown as MissionContent;
+  const bad = validateLevel([m("M2.1", 1), m("M2.2", 2, [])]);
+  const ok = validateLevel([m("M2.1", 1, []), m("M2.2", 2)]);
+  check("validateLevel: requires [] on a later mission is refused", bad.some((e) => e.includes("empty requires")), bad);
+  check("validateLevel: requires [] on the first mission is fine", !ok.some((e) => e.includes("empty requires")), ok);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

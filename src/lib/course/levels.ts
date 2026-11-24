@@ -3,18 +3,21 @@
 // and the client can import it.
 //
 // Levels 1–3 are course spine0, 4–10 the learner's track course (a track
-// code), 11–12 spine2. A level's state for one learner:
-//   done   — its boss is done, or its skip test was passed
+// code), 11–12 spine2. A level's state for one learner on the map:
+//   done   — its boss is done, or its skip test was passed (the one rule)
 //   soon   — no content yet (or levels 4–10 for a learner without a track)
-//   paid   — content exists but has_course_access is false (wins over locked:
-//            finishing the previous level would not open it)
+//   paid   — content exists but the learner may not read it (wins over
+//            locked: finishing the previous level would not open it)
 //   locked — the previous level is not done
 //   open   — otherwise. Level 1 is always open (when it has content and access).
 //
-// A level's "canonical" course is the one the map shows for it. Fixture
-// missions (scripts/checks/course-o1.mjs) sit on spine0 Levels 11 and 12,
-// off the map; the cross-level gate applies to canonical levels only, so
-// those fixtures keep playing on their own.
+// The cross-level gate (gateRule) follows each course's own chain, whatever
+// the learner's map shows: spine0 L2–3 wait for spine0's previous level; a
+// track's L4 waits for spine0 L3 and its L5–10 for that track's previous
+// level; spine2 L11 waits for Level 10 of any track (so a learner whose
+// confirmed track changed keeps what they finished), spine2 L12 for spine2
+// L11. Only the check-fixture zone is exempt: spine0 above Level 3 and
+// spine2 below Level 11 (scripts/checks/course-o1.mjs).
 
 import type { TrackCode } from "@/lib/resources/types";
 import type { MissionContent } from "./types";
@@ -25,7 +28,7 @@ export type LevelStatus = "done" | "open" | "locked" | "paid" | "soon";
 export const LEVEL_COUNT = 12;
 export const LEVELS: readonly number[] = Array.from({ length: LEVEL_COUNT }, (_, k) => k + 1);
 
-const TRACK_CODES: readonly TrackCode[] = ["DOC", "RES", "DAT", "SAL", "CON", "MGT", "SMB"];
+export const TRACK_CODES: readonly TrackCode[] = ["DOC", "RES", "DAT", "SAL", "CON", "MGT", "SMB"];
 
 export function isTrackCode(value: unknown): value is TrackCode {
   return typeof value === "string" && (TRACK_CODES as readonly string[]).includes(value);
@@ -50,26 +53,31 @@ export function courseForLevel(level: number, track: TrackCode | null): CourseCo
   return track;
 }
 
-/** Whether (course, level) is where the map puts that level for this learner. */
-export function isCanonical(course: string, level: number, track: TrackCode | null): boolean {
-  return courseForLevel(level, track) === course;
+/** What the first mission (and the skip test) of a course level waits for. */
+export type GateRule =
+  | { kind: "none" } // Level 1, or the check-fixture zone
+  | { kind: "level"; course: string; level: number } // that level done
+  | { kind: "anyTrack"; level: number }; // that level of any track course done
+
+export function gateRule(course: string, level: number): GateRule {
+  if (!isLevel(level) || level <= 1) return { kind: "none" };
+  if (course === "spine0") return level <= 3 ? { kind: "level", course, level: level - 1 } : { kind: "none" };
+  if (course === "spine2") {
+    if (level === 11) return { kind: "anyTrack", level: 10 };
+    return level === 12 ? { kind: "level", course, level: 11 } : { kind: "none" };
+  }
+  if (level === 4) return { kind: "level", course: "spine0", level: 3 };
+  return { kind: "level", course, level: level - 1 };
 }
 
 /**
- * The level before (course, level): the canonical previous level for a
- * canonical one (Level 4 follows spine0 Level 3; Level 11 follows the track's
- * Level 10), the same course one level down otherwise. Null for Level 1, or
- * Level 11 without a track.
+ * The level before (course, level) for the interest tap: the gate's rule,
+ * or in the fixture zone the same course one level down. Null for Level 1.
  */
-export function previousLevel(
-  course: string,
-  level: number,
-  track: TrackCode | null,
-): { course: string; level: number } | null {
+export function previousLevel(course: string, level: number): Exclude<GateRule, { kind: "none" }> | null {
   if (!isLevel(level) || level <= 1) return null;
-  if (!isCanonical(course, level, track)) return { course, level: level - 1 };
-  const before = courseForLevel(level - 1, track);
-  return before ? { course: before, level: level - 1 } : null;
+  const rule = gateRule(course, level);
+  return rule.kind === "none" ? { kind: "level", course, level: level - 1 } : rule;
 }
 
 /** The boss of a level: the mission marked boss, else the last by order. Null for no missions. */
@@ -84,6 +92,8 @@ export interface LevelFacts {
   access: boolean;
   /** Boss done or skip test passed. */
   done: boolean;
+  /** Overrides "the level before is done" (spine2 L11: any track's Level 10). */
+  prevDone?: boolean;
 }
 
 /** Each level's state, in level order. `facts` holds one entry per level 1..12 (missing levels count as soon). */
@@ -95,8 +105,8 @@ export function levelStatuses(facts: readonly LevelFacts[]): LevelStatus[] {
     if (f.done) return "done";
     if (!f.hasContent) return "soon";
     if (!f.access) return "paid";
-    if (level > 1 && !by.get(level - 1)?.done) return "locked";
-    return "open";
+    const prevDone = f.prevDone ?? (level === 1 || !!by.get(level - 1)?.done);
+    return prevDone ? "open" : "locked";
   });
 }
 
@@ -124,9 +134,9 @@ export function levelDoneAt(
 
 /**
  * A path mission's status. `first`: no mission of its level comes before it.
- * `levelGate`: for the first mission of a canonical level above 1, whether
- * the previous level is done (null when no gate applies). The gate holds even
- * when the mission names its own requires.
+ * `levelGate`: for the first mission of a gated level, whether the level it
+ * waits for is done (null when no gate applies). The gate holds even when
+ * the mission names its own requires.
  */
 export function missionStatus(input: {
   done: boolean;
@@ -138,6 +148,11 @@ export function missionStatus(input: {
   if (!input.requiresDone) return "locked";
   if (input.first && input.levelGate === false) return "locked";
   return "open";
+}
+
+/** The level map at a level (a bare /app/course opens the furthest open level instead). */
+export function mapHref(level: number): string {
+  return `/app/course?level=${level}`;
 }
 
 /** A level's map is playable (the mission path) in these states. */
