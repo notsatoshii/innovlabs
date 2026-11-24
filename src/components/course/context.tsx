@@ -16,6 +16,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { mapHref } from "@/lib/course/levels";
 import type { DraftHandle } from "@/components/lab/useDraft";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import type { DrillDraft, WorkMapDraft } from "@/lib/courses/types";
@@ -366,7 +367,7 @@ export function NetLine({ error, onRetry }: { error: CallError | null; onRetry: 
         </button>
       )}
       {error.kind === "paid" && (
-        <Link href={level && level > 1 ? `/app/course?level=${level}` : "/app/course"}>레벨 지도로</Link>
+        <Link href={level ? mapHref(level) : "/app/course"}>레벨 지도로</Link>
       )}
     </div>
   );

@@ -17,7 +17,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import type { MissionContent, XpPart } from "@/lib/course/types";
-import type { LevelStatus } from "@/lib/course/levels";
+import { mapHref, type LevelStatus } from "@/lib/course/levels";
 import type { DrillDraft, Round2Card, WorkMapDraft } from "@/lib/courses/types";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import { resolveSlots, type LiveValues, type SlotValues } from "@/lib/course/fill";
@@ -216,7 +216,7 @@ function NextLevelBlock({ end, children }: { end: LevelEnd; children?: ReactNode
   const course = end.next === undefined ? end.course : end.next.course;
   // Level 2's name is known to Level 1's text before its content exists.
   const title = end.next?.title || (end.level === 1 ? "하네스" : "");
-  const href = `/app/course?level=${next}`;
+  const href = mapHref(next);
   return (
     <div className="c-levelnext">
       <h3 className="c-h3">
@@ -445,7 +445,7 @@ export function RewardScreen({
           </Link>
         )}
         {(nextMission || !barHoldsNext) && (
-          <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+          <Link href={mapHref(mission.level)} className="nb-btn nb-btn-white c-btn">
             레벨 지도로
           </Link>
         )}

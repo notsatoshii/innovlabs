@@ -24,6 +24,7 @@ import type {
   SortAnswer,
 } from "@/lib/course/types";
 import { neutralLine } from "@/lib/course/score";
+import { mapHref as levelMapHref } from "@/lib/course/levels";
 import { Blocks, interactionsOf } from "./Blocks";
 import { SortDeck } from "./I1Sort";
 import { MediaCard } from "./MediaCard";
@@ -112,7 +113,7 @@ export default function SkipTest({
     }
     setSendState("failed");
   }, [cardCount, cards, course, level, pick, startedAt, taps]);
-  const mapHref = level === 1 ? "/app/course" : `/app/course?level=${level}`;
+  const mapHref = levelMapHref(level);
 
   const go = useCallback((to: number) => setIndex(to), []);
 

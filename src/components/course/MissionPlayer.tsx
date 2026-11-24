@@ -32,6 +32,7 @@ import { useRouter } from "next/navigation";
 import type { Block, MissionContent, ProgressResponse, XpPart } from "@/lib/course/types";
 import type { DrillDraft, WorkMapDraft } from "@/lib/courses/types";
 import { liveSlots, resolveSlots, visibleBlocks, type LiveValues } from "@/lib/course/fill";
+import { mapHref } from "@/lib/course/levels";
 import { useDraft } from "@/components/lab/useDraft";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import { Blocks, interactionsOf, packsOf, withoutEchoes } from "./Blocks";
@@ -575,7 +576,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
         </div>
         <div className="nb-card c-player">
           <div className="c-top">
-            <Link href="/app/course" className="c-back" aria-label="레벨 지도로">
+            <Link href={mapHref(props.mission.level)} className="c-back" aria-label="레벨 지도로">
               ← 지도
             </Link>
             <div className="c-rail" aria-hidden>
@@ -652,6 +653,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
                 names={missingScreens.map((k) => ({ k, name: screenName(mission, k) }))}
                 onBack={goBackTo}
                 onRetry={() => void finishMission()}
+                level={props.mission.level}
               />
             )}
           </section>
@@ -683,7 +685,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
                   다음 미션: {props.nextMission.title}
                 </Link>
               ) : (
-                <Link href="/app/course" className="nb-btn nb-btn-primary c-btn">
+                <Link href={mapHref(props.mission.level)} className="nb-btn nb-btn-primary c-btn">
                   레벨 지도로
                 </Link>
               )}
@@ -701,7 +703,9 @@ function EndPending({
   names,
   onBack,
   onRetry,
+  level,
 }: {
+  level: number;
   finish: Finish | null;
   names: { k: number; name: string }[];
   onBack: (k: number) => void;
@@ -748,7 +752,7 @@ function EndPending({
         <NetLine error={finish.error} onRetry={onRetry} />
         {/* Not bought: the line itself links to the level map. */}
         {finish.error.kind !== "paid" && (
-          <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+          <Link href={mapHref(level)} className="nb-btn nb-btn-white c-btn">
             레벨 지도로
           </Link>
         )}

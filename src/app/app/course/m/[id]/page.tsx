@@ -18,7 +18,7 @@ import { getLevelState, readXpRows } from "@/lib/course/state";
 import type { LevelState } from "@/lib/course/types";
 import { supabaseServer } from "@/lib/supabase/server";
 import MissionPlayer from "@/components/course/MissionPlayer";
-import type { LevelEnd } from "@/components/course/RewardScreen";
+import type { LevelEnd, NextLevel } from "@/components/course/RewardScreen";
 import { localFromRow } from "@/lib/course/local";
 import { loadCourseLocal, loadInterest, loadOwnWork } from "../../load";
 
@@ -55,20 +55,43 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
   const index = level?.missions.findIndex((m) => m.id === mission.id) ?? -1;
   const state = level && index >= 0 ? level.missions[index] : null;
   if (!level || !state) redirect("/app/course?note=missing");
-  if (state.status === "locked") redirect(`/app/course?level=${mission.level}&note=locked`);
+  if (state.status === "locked") {
+    // The first mission is held by the level gate, the others by a mission before them.
+    redirect(`/app/course?level=${mission.level}&note=${index === 0 ? "level_locked" : "locked"}`);
+  }
 
-  // The boss's end card names the next level as this learner sees it.
-  const nextInfo = mission.boss
-    ? await getLevelOverview(user.id)
-        // A mission off the learner's map (another track, check fixtures) keeps the old card.
-        .then((all) => (all[mission.level - 1]?.course === mission.course ? (all[mission.level] ?? null) : undefined))
+  // The boss's end card: the next level as this learner sees it, and their
+  // interest row for it. Read alongside the rest (one wave).
+  const endInfo: Promise<{ next: NextLevel | null | undefined; interested: boolean }> = !mission.boss
+    ? Promise.resolve({ next: undefined, interested: false })
+    : getLevelOverview(user.id)
+        .then((all) => {
+          // A mission off the learner's map (another track, check fixtures) keeps the old card.
+          if (all[mission.level - 1]?.course !== mission.course) return undefined;
+          const n = all[mission.level];
+          if (!n) return null;
+          // Finishing this boss makes this level done (the one rule), so a
+          // next level locked only by it is open on the end card.
+          const status = n.status === "locked" ? "open" : n.status;
+          return { level: n.level, course: n.course, status, title: n.title } satisfies NextLevel;
+        })
         .catch((e: unknown) => {
           console.error("course level overview failed:", (e as Error).message);
           return undefined;
         })
-    : undefined;
+        .then(async (next) => ({
+          next,
+          interested:
+            next === null
+              ? false
+              : next === undefined
+                ? await loadInterest(user.id, mission.course, mission.level + 1)
+                : next.course
+                  ? await loadInterest(user.id, next.course, next.level)
+                  : false,
+        }));
 
-  const [resolved, own, rows, confirmed, localRow, interested] = await Promise.all([
+  const [resolved, own, rows, confirmed, localRow, end] = await Promise.all([
     resolveMissionFor(mission, profile, { keepLive: true }),
     loadOwnWork(profile),
     state.status === "done"
@@ -81,13 +104,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
           }),
     getMyConfirmedTrack(),
     loadCourseLocal(user.id, mission.id),
-    !mission.boss || nextInfo === null
-      ? Promise.resolve(false)
-      : nextInfo === undefined
-        ? loadInterest(user.id, mission.course, mission.level + 1)
-        : nextInfo.course
-          ? loadInterest(user.id, nextInfo.course, nextInfo.level)
-          : Promise.resolve(false),
+    endInfo,
   ]);
 
   const next = level.missions[index + 1];
@@ -105,9 +122,9 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
         trackFrom: confirmed?.track ? "staff" : trackName ? "survey" : null,
         candidate1: own.drillTask,
         card: own.drill.card ?? null,
-        interested,
+        interested: end.interested,
         // Undefined when the overview could not be read: the card falls back to 준비 중.
-        next: nextInfo ? { level: nextInfo.level, course: nextInfo.course, status: nextInfo.status, title: nextInfo.title } : nextInfo,
+        next: end.next,
       }
     : null;
 
