@@ -540,16 +540,18 @@ export default function MissionPlayer(props: MissionPlayerProps) {
     const saved = new Set<string>();
     if (readyNow.length > 0) {
       setActing(true);
-      for (const it of readyNow) {
-        const ok = await actions[it.id].run();
-        if (!ok) {
-          setActing(false);
-          scrollToStep(it.id);
-          return false;
+      try {
+        for (const it of readyNow) {
+          const ok = await actions[it.id].run();
+          if (!ok) {
+            scrollToStep(it.id);
+            return false;
+          }
+          saved.add(it.id);
         }
-        saved.add(it.id);
+      } finally {
+        setActing(false);
       }
-      setActing(false);
     }
     const open = pending.filter((it) => !saved.has(it.id));
     if (open.length === 0) {

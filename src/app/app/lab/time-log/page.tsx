@@ -87,7 +87,10 @@ export default async function TimeLogPage({
   if (!session?.profile) redirect("/start");
   const { user, profile } = session;
   // The 12-week course is the employee path (phase-2 P8).
-  if (profile.path !== "employee") redirect("/app/courses");
+  // The online course is open to other paths too; its links always carry
+  // ?method=, so those learners reach the form (code review 2026-11-22).
+  const fromCourse = profile.path !== "employee" && !!methodParam;
+  if (profile.path !== "employee" && !fromCourse) redirect("/app/courses");
 
   const supabase = await supabaseServer();
   const week3 = fromBaseline || fromWeek3;
@@ -176,6 +179,10 @@ export default async function TimeLogPage({
           </p>
           {beforeLine}
         </Week3LabHeader>
+      ) : fromCourse ? (
+        <LabHeader title="시간 기록">
+          <p>방금 한 업무의 시작한 시각과 끝난 시각, 중간에 끊긴 횟수를 남겨 주세요.</p>
+        </LabHeader>
       ) : (
         <LabHeader title="시간 기록">
           <p>
@@ -216,6 +223,7 @@ export default async function TimeLogPage({
           {...(methodParam && methodParam !== "before"
             ? { methodNote: `미션에서 연 기록이라 ‘${METHOD_LABELS[methodParam]}’ 방식으로 열어 뒀어요. 다르게 했다면 바꿔 주세요.` }
             : {})}
+          {...(fromCourse ? { returnTo: { href: "/app/course", label: "온라인 과정으로 돌아가기" } } : {})}
         />
       )}
 
