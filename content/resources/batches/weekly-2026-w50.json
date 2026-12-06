@@ -1,0 +1,169 @@
+[
+  {
+    "id": "obsidian-skills",
+    "name": "obsidian-skills",
+    "url": "https://github.com/obsidianmd/obsidian-skills",
+    "category": "knowledge-rag",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "obsidian",
+      "skills",
+      "markdown",
+      "notes"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "DOC",
+      "RES"
+    ],
+    "license": "MIT",
+    "cost": "무료 (쓰는 에이전트 요금은 별도)",
+    "what_it_is": "AI 에이전트에게 Obsidian과 그 파일 형식 다루는 법을 알려 주는 설명서 묶음이에요. 새로 온 조수에게 사무실에서 쓰는 서류 양식을 익히게 하는 것과 비슷해요.",
+    "use_it_to": "흩어진 회의록 노트를 Claude Code에 맡겨 Obsidian 형식에 맞춘 주간보고 초안과 정리 표로 만들어 달라고 해 보세요.",
+    "why_it_matters": "Markdown, Bases, JSON Canvas 같은 형식을 매번 설명하지 않아도 돼요. 스킬을 지원하는 Claude, ChatGPT, Cursor 등에서 쓸 수 있고 스타는 5만 6천 개예요.",
+    "watch_out": "Obsidian과 스킬을 지원하는 AI 에이전트를 먼저 준비해야 해요. 회사 자료가 담긴 노트를 AI에 맡기기 전에는 보안 규정을 확인하세요.",
+    "korean_notes": null,
+    "stars": 57000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-07",
+    "sort_order": 3855
+  },
+  {
+    "id": "ui-ux-pro-max-skill",
+    "name": "ui-ux-pro-max-skill",
+    "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+    "category": "claude",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "skills",
+      "design",
+      "ui-ux",
+      "coding-agents"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "SMB",
+      "CON"
+    ],
+    "license": "MIT",
+    "cost": "무료 (쓰는 에이전트 구독은 별도)",
+    "what_it_is": "AI 에이전트 옆에 디자인 참고서를 놓아 주는 스킬이에요. 만들려는 서비스에 맞춰 색, 글꼴, 화면 구성 같은 디자인 기준을 잡도록 도와요.",
+    "use_it_to": "1인 창업자가 예약 페이지를 만들 때, Claude Code에 업종과 분위기를 설명하고 어울리는 디자인 기준부터 잡아 달라고 해 보세요.",
+    "why_it_matters": "'예쁘게 해 줘'라는 막연한 요청 대신 프로젝트 요구에 맞춘 디자인 시스템을 먼저 만들 수 있어요. 스타는 약 16만 개예요.",
+    "watch_out": "Claude Code 같은 에이전트를 먼저 설치해야 해요. 화면을 코드로 만드는 작업에 맞춘 스킬이라, 클릭으로 꾸미는 디자인 앱을 기대하면 맞지 않아요.",
+    "korean_notes": "README에 한국어 버전 링크가 있어요.",
+    "stars": 160000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-07",
+    "sort_order": 3865
+  },
+  {
+    "id": "strata",
+    "name": "Strata",
+    "url": "https://github.com/Niko1221/Strata",
+    "category": "local-models",
+    "tags": [
+      "new-2026-12",
+      "browser-path",
+      "local-ai",
+      "inference",
+      "desktop",
+      "open-source"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser"
+    ],
+    "tracks": [],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "AI 모델을 내 컴퓨터에서 돌리게 해 주는 실행 프로그램이에요. 인터넷 너머의 AI를 빌려 쓰는 대신 내 책상에 작은 AI 작업실을 차리는 셈이에요.",
+    "use_it_to": "외부 AI에 올리기 조심스러운 견적서 문구나 개인 메모를 내 컴퓨터에 받은 모델로 다듬어 보세요.",
+    "why_it_matters": "계정 없이 대화, 코딩, 이미지 관련 작업을 로컬에서 할 수 있어요. Windows, Linux, Mac용 원클릭 설치를 내세우고 스타는 5만 3천 개예요.",
+    "watch_out": "README의 Qwen4-35B 묶음은 그래픽 메모리 6GiB 또는 메모리 16GiB Mac부터이고, 파일이 약 11~28GB예요. 회사 PC라면 설치 가능 여부부터 확인하세요.",
+    "korean_notes": null,
+    "stars": 54000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-07",
+    "sort_order": 3875
+  },
+  {
+    "id": "sellbird",
+    "name": "Sellbird",
+    "url": "https://github.com/ethanplusai/sellbird",
+    "category": "workflow-automation",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "cold-email",
+      "outreach",
+      "sales",
+      "claude-code"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "SAL",
+      "SMB"
+    ],
+    "license": "AGPL-3.0",
+    "cost": "무료 (Claude나 ChatGPT 요금제는 별도)",
+    "what_it_is": "영업 메일 업무를 거드는 AI 영업 보조예요. 고객 후보 회사와 담당자를 찾고, 메일 초안을 쓰고, 발송과 답장 처리까지 이어 줘요.",
+    "use_it_to": "B2B 서비스를 파는 1인 창업자가 후보 회사를 찾고 회사별 제안 메일 초안을 받은 뒤, 내용을 확인하고 승인해서 보내요.",
+    "why_it_matters": "후보 조사, 이메일 주소 확인, 발송, 답장 관리를 한 흐름으로 묶어요. 내 컴퓨터에서 돌아가고, 기본 설정에서는 승인하기 전에 메일이 나가지 않아요.",
+    "watch_out": "원치 않는 영업 메일은 스팸·개인정보 규정에 걸릴 수 있으니 보내기 전에 수신 동의 요건을 확인하세요. AGPL-3.0이라 고쳐서 서비스로 제공하면 소스 공개 의무가 생길 수 있어요.",
+    "korean_notes": null,
+    "stars": 8700,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-07",
+    "sort_order": 3885
+  },
+  {
+    "id": "ohmygame",
+    "name": "OhMyGame",
+    "url": "https://github.com/WhiteTowerAI/ohmygame",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "browser-path",
+      "game-making",
+      "canvas",
+      "byok",
+      "beta"
+    ],
+    "difficulty": 2,
+    "status": "reference",
+    "paths": [
+      "browser"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "Apache-2.0",
+    "cost": "무료 (연결하는 AI 모델 이용료는 별도)",
+    "what_it_is": "말로 설명한 게임을 함께 만드는 작은 게임 제작실이에요. AI가 기획서, 그림, 코드를 만들고 직접 플레이하며 확인해요.",
+    "use_it_to": "브랜드 행사에 쓸 간단한 미니게임을 설명해 시안을 만들고, 링크로 게시해 팀장님께 보여 드려요.",
+    "why_it_matters": "여러 앱을 오가지 않고 기획 문서, 이미지, 영상, 3D, 소리, 코드를 한 캔버스에서 다룰 수 있어요.",
+    "watch_out": "베타 버전이고 AI 모델 제공처나 코딩 에이전트를 따로 연결해야 해요. Apple 실리콘 Mac과 Windows x64용이며, Windows판은 코드 서명이 없어 설치 때 경고가 뜰 수 있어요.",
+    "korean_notes": null,
+    "stars": 5600,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-07",
+    "sort_order": 3895
+  }
+]
