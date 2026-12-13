@@ -1,0 +1,103 @@
+[
+  {
+    "id": "inbox-zero",
+    "name": "inbox-zero",
+    "url": "https://github.com/elie222/inbox-zero",
+    "category": "workflow-automation",
+    "tags": [
+      "new-2026-12",
+      "browser-path",
+      "email",
+      "gmail",
+      "outlook",
+      "ai-assistant"
+    ],
+    "difficulty": 1,
+    "status": "reference",
+    "paths": [
+      "browser"
+    ],
+    "tracks": [
+      "DOC",
+      "SMB"
+    ],
+    "license": null,
+    "cost": "요금 확인 필요",
+    "what_it_is": "메일함 옆에 붙어 있는 개인 비서 같은 AI 도구예요. Gmail이나 Outlook에 온 메일을 분류하고 답장 초안을 미리 써 둬요.",
+    "use_it_to": "스마트스토어 사장님이 아침에 메일함을 열면, 거래처 문의에는 답장 초안이 준비돼 있고 안 읽는 광고 메일은 한 번에 구독 해지할 수 있어요.",
+    "why_it_matters": "메일을 하나씩 분류하고 답장할 것을 따로 기억해 두던 일을 덜어 줘요. 처리 규칙은 평소 말하듯 설명해서 정할 수 있어요.",
+    "watch_out": "메일함 접근 권한을 줘야 해서 회사 메일은 보안 규정을 먼저 확인하세요. 라이선스 정보가 확인되지 않아, 직접 설치해 쓰려면 이용 조건도 살펴봐야 해요.",
+    "korean_notes": null,
+    "stars": 13000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-14",
+    "sort_order": 3905
+  },
+  {
+    "id": "rakazo",
+    "name": "Rakazo",
+    "url": "https://github.com/elie222/rakazo",
+    "category": "agents",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "ai-agents",
+      "self-hosted",
+      "automation",
+      "assistant"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "SMB",
+      "MGT"
+    ],
+    "license": "Apache-2.0",
+    "cost": "무료 (모델 이용료 등은 별도)",
+    "what_it_is": "AI 직원마다 업무와 전용 컴퓨터를 하나씩 맡기는 작은 사무실 같은 도구예요. 봇마다 기억과 반복 일과를 따로 가져요.",
+    "use_it_to": "1인 창업자가 봇 하나에 매주 매출 현황판 정리를 반복 일과로 맡기고, 완성된 현황판을 링크로 외주 파트너에게 공유해요.",
+    "why_it_matters": "Grok Bot 대신 쓸 수 있는 오픈소스라서, 내 컴퓨터에서 직접 운영하고 모델도 골라 쓸 수 있어요. 스타는 1만 1천 개가 넘어요.",
+    "watch_out": "직접 설치해 운영해야 하고 모델 API 키도 따로 준비해야 해요. 봇이 브라우저와 파일을 다루니, 회사 계정으로 로그인시키기 전에 보안 규정을 확인하세요.",
+    "korean_notes": null,
+    "stars": 12000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-14",
+    "sort_order": 3915
+  },
+  {
+    "id": "botdirectory",
+    "name": "botdirectory.ai",
+    "url": "https://github.com/elie222/botdirectory.ai",
+    "category": "agents",
+    "tags": [
+      "new-2026-12",
+      "prompts",
+      "ai-agents",
+      "automation",
+      "directory"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "SMB"
+    ],
+    "license": "MIT",
+    "cost": "무료 (에이전트와 연동 서비스 비용은 별도)",
+    "what_it_is": "AI 에이전트에게 줄 업무 지시서를 모아 둔 레시피 책 같은 곳이에요. 마음에 드는 지시문을 복사해 붙여 넣으면, 에이전트가 정해진 일정에 일하는 봇으로 스스로 준비해요.",
+    "use_it_to": "창업자가 '매일 아침 브리핑'이나 '메일 분류' 지시문을 골라 쓰던 에이전트에 붙여 넣고, 안내에 따라 필요한 서비스를 연결해요.",
+    "why_it_matters": "자동화 지시문을 빈 화면에서 처음부터 쓰지 않아도 돼요. 다른 사람들이 어떤 일을 봇에게 맡기는지 살펴보기에도 좋아요.",
+    "watch_out": "에이전트가 먼저 준비돼 있어야 해요. 누구나 기여하는 지시문이라, 붙여 넣기 전에 어떤 계정에 접근하고 무엇을 바꾸는지 읽어 보세요.",
+    "korean_notes": null,
+    "stars": 400,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-14",
+    "sort_order": 3925
+  }
+]
