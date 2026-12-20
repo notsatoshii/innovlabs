@@ -2617,9 +2617,9 @@
     "why_it_matters": "운영 환경을 염두에 둔 설계라 시제품에서 실제 서비스로 넘어갈 때 덜 갈아엎어요.",
     "watch_out": "개발자용이에요. 파이프라인 개념이 명확한 대신 처음엔 설정할 게 많아요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 27000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1143
   },
   {
@@ -2647,9 +2647,9 @@
     "why_it_matters": "설치 부담이 가장 작아서 RAG가 뭔지 코드로 배우기에 가장 좋아요.",
     "watch_out": "개발자용이에요. 규모가 크거나 파이프라인이 복잡해지면 전용 프레임워크가 나아요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 14000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1144
   },
   {
@@ -2679,9 +2679,9 @@
     "why_it_matters": "데이터가 회사 밖으로 나가지 않는 문서 질문 앱 중 가장 쓰기 쉬워요. 로컬 모델과도 붙어요.",
     "watch_out": "데스크톱 앱은 설치만 하면 되지만 모델 API 키나 로컬 모델 설정은 직접 해야 해요. 답 품질은 붙인 모델과 문서 정리 상태에 달렸어요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 69000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1145
   },
   {
@@ -2711,9 +2711,9 @@
     "why_it_matters": "저희 플랫폼이 약속하는 '두 번째 뇌'와 가장 가까운 오픈소스예요.",
     "watch_out": "AGPL-3.0이에요. 셀프호스팅은 Docker와 터미널이 필요해요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 39000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1146
   },
   {
@@ -2740,9 +2740,9 @@
     "why_it_matters": "Graphiti 같은 시간 기반 메모리 도구가 뒤에서 쓰는 저장소예요. 에이전트가 '언제, 누구와' 관계를 기억하게 하려면 결국 이런 그래프 DB가 필요해요.",
     "watch_out": "설치와 운영 부담이 실제로 커요. 정말 관계 데이터가 필요한 경우가 아니면 배우지 않아도 되고, 저희도 수업에서는 다루지 않아요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 18000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1201
   },
   {
@@ -2770,9 +2770,9 @@
     "why_it_matters": "Claude와 ChatGPT가 다이어그램을 그릴 때 기본으로 내놓는 형식이라, AI가 만든 그림을 고치고 다시 쓰는 공용어 역할을 해요. 1주 차 Work Map을 흐름도로 옮길 때 쓰기 좋아요.",
     "watch_out": "복잡한 구조도는 배치가 뜻대로 안 나와요. 상자 20개가 넘어가면 사람이 손으로 정리하는 편이 빨라요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 92000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1202
   },
   {
@@ -2799,9 +2799,9 @@
     "why_it_matters": "워크숍에서 파이프라인을 그릴 때 쓰는 도구예요. 깔끔한 다이어그램이 아니라 손그림 느낌이라 '아직 초안'이라는 인상을 줘서, 의견을 편하게 낼 수 있어요.",
     "watch_out": "회사에서 외부 웹 도구를 막아 두면 접속이 안 될 수 있어요. 오픈소스라 자체 설치도 되지만, 그때는 서버 관리가 따라와요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 138000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1203
   },
   {
@@ -2828,9 +2828,9 @@
     "why_it_matters": "아키텍처 그림은 Mermaid보다 배치가 깔끔하게 나와요. 보고서에 들어갈 그림 품질이 중요할 때 대안이 돼요.",
     "watch_out": "터미널에서 설치해야 하고, 노션이나 채팅창에서 바로 그려 주지는 않아요. 그 편의성이 필요하면 Mermaid가 맞아요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 26000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1204
   },
   {
@@ -2857,9 +2857,9 @@
     "why_it_matters": "그림 한 장이 곧 AI에게 주는 지시가 될 수 있다는 걸 보여 주는 대표 사례예요. 브라우저 경로 학습자가 코드 없이 화면 아이디어를 전달하는 방법이에요.",
     "watch_out": "오픈소스라고 소개되지만 완전한 오픈소스 라이선스는 아니에요. 서비스에 넣어 상용으로 쓰려면 라이선스 키가 필요해요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 52000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1205
   },
   {
@@ -2886,9 +2886,9 @@
     "why_it_matters": "저희 플랫폼이 나중에 학습자 프로필 그래프를 직접 그리게 된다면 그 밑바탕이 되는 도구예요. 데이터 시각화의 표준 부품이라 AI 코딩 도구도 잘 다뤄요.",
     "watch_out": "코드를 직접 써야 하는 개발자용 도구예요. 차트 하나가 필요한 직장인이라면 ChatGPT 데이터 분석이나 엑셀이 훨씬 빨라요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 114000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1206
   },
   {
@@ -2915,9 +2915,9 @@
     "why_it_matters": "벡터 DB 중에서 가장 단순하게 시작할 수 있어서 가르칠 때 기본으로 쓰는 도구예요. 함수 네 개만 알면 문서 검색이 돌아가요.",
     "watch_out": "파이썬 코드를 써야 해요. 직장인이 직접 쓸 일은 드물고, 개발자나 SMB 빌더가 RAG를 만들 때 고르는 부품이에요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 30000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1207
   },
   {
@@ -2944,9 +2944,9 @@
     "why_it_matters": "Chroma로 시작해서 데이터가 커지면 옮겨 가는 다음 단계예요. MCP 서버가 공식으로 나와 있다는 점이 에이전트 경로에서 유리해요.",
     "watch_out": "서버를 띄우고 코드로 연결해야 해요. 문서 몇백 개 수준이면 이 정도 도구가 필요 없어요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 36000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
     "sort_order": 1208
   },
   {
@@ -12460,5 +12460,171 @@
     "stars_dated": "2026-12-01",
     "last_verified": "2026-12-14",
     "sort_order": 3925
+  },
+  {
+    "id": "lemo-opuscar",
+    "name": "Lemo-Opuscar",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "video",
+      "claude-code",
+      "film-styles",
+      "animation"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": null,
+    "cost": "요금 확인 필요 (Claude 사용료는 별도)",
+    "what_it_is": "영화 스타일 99가지를 모아 둔 코딩 에이전트용 화풍 카탈로그예요. 사진관에서 샘플 앨범을 고르면 그 분위기로 찍어 주는 것과 비슷해요.",
+    "use_it_to": "Claude Code에 스타일 하나와 이야기를 주면 영상 모델 없이 코드만으로 짧은 영화를 만들어 줘요. 제품 소개 영상의 분위기를 고를 때 써 보세요.",
+    "why_it_matters": "영상 생성 모델 없이 코드만으로 영상을 만들어요. 스타일 99가지 중에 골라 바로 시작할 수 있고, 스타는 3만 1천 개예요.",
+    "watch_out": "Claude용으로 만들어져서 다른 모델은 스타일이 잘 안 나올 수 있다고 안내해요. 라이선스가 표기돼 있지 않으니 업무에 쓰기 전에 사용 조건을 꼭 확인하세요.",
+    "korean_notes": null,
+    "stars": 31000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3935
+  },
+  {
+    "id": "manim",
+    "name": "Manim",
+    "url": "https://github.com/ManimCommunity/manim",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "animation",
+      "math",
+      "python",
+      "education"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "수학 설명 영상을 코드로 그려 주는 애니메이션 엔진이에요. 칠판에 도형을 그리며 설명하는 선생님을 프로그램으로 만든다고 보면 돼요.",
+    "use_it_to": "수업 발표에서 함수 그래프가 변하는 과정을 보여 주고 싶을 때, Python 코드로 장면을 만들어 영상으로 뽑아요.",
+    "why_it_matters": "3Blue1Brown 영상 제작 방식에서 나온 도구예요. 손으로 그리지 않고 정확하게 움직이는 설명 영상을 만들 수 있어요.",
+    "watch_out": "Python 코드를 써야 해서 입문자에겐 높은 편이에요. 원조 3b1b 버전과 설치 방법이 달라 섞으면 문제가 생기니 커뮤니티 판 안내만 따르세요.",
+    "korean_notes": null,
+    "stars": 45000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3945
+  },
+  {
+    "id": "pixelfx",
+    "name": "pixelfx",
+    "url": "https://github.com/patch-gg/pixelfx",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "pixel-art",
+      "animation",
+      "claude-code",
+      "sprite-sheet"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "픽셀 아트 효과 244개를 작은 코드로 모아 둔 효과 상자예요. 불꽃, 폭발, 날씨 같은 스티커 모음집에서 골라 쓰는 느낌이에요.",
+    "use_it_to": "갤러리에서 효과를 미리 보고 색을 바꾼 뒤, 사내 행사용 브라우저 미니 게임에 넣거나 스프라이트 시트로 내보내요.",
+    "why_it_matters": "프레임을 하나씩 그리지 않아도 돼요. Claude Code 스킬로 새 효과도 만들 수 있고, 스타는 1만 3천 개예요.",
+    "watch_out": "게임 제작 중심이라 스프라이트 시트를 게임 엔진에 넣는 단계는 코딩 지식이 필요해요. 일부 효과는 다른 제작자의 코드를 바탕으로 했다고 적혀 있어요.",
+    "korean_notes": null,
+    "stars": 13000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3955
+  },
+  {
+    "id": "video-shotcraft",
+    "name": "video-shotcraft",
+    "url": "https://github.com/Vincentwei1021/video-shotcraft",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "video",
+      "claude-code",
+      "codex",
+      "remotion"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "Apache-2.0",
+    "cost": "무료 (Claude Code나 Codex 이용료는 별도)",
+    "what_it_is": "제품 홍보 영상을 코드로 만들어 주는 Claude Code, Codex용 스킬이에요. 내 화면 캡처와 문구로 콘티부터 편집까지 맡는 영상 담당 조수 같아요.",
+    "use_it_to": "스마트스토어나 서비스 소개 영상이 필요할 때 '우리 제품 홍보 영상 만들어 줘'라고 시키면 실제 페이지를 캡처해 영상으로 만들어 줘요.",
+    "why_it_matters": "영상 생성 AI가 아니라 코드로 프레임을 그려서 결과를 계속 고칠 수 있어요. 샷 레시피 124장과 박자 맞춤, 효과음이 들어 있어요.",
+    "watch_out": "Claude Code나 Codex가 먼저 깔려 있어야 해요. 중국 편집 앱 JianYing 내보내기가 들어 있고, README 언어 목록에 한국어는 없어요.",
+    "korean_notes": "README는 영어, 중국어, 일본어 등으로 제공되고 한국어 안내는 목록에 없어요.",
+    "stars": 28000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3965
+  },
+  {
+    "id": "mcp-for-blender",
+    "name": "mcp-for-blender",
+    "url": "https://github.com/ahujasid/mcp-for-blender",
+    "category": "mcp",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "blender",
+      "3d",
+      "mcp",
+      "llm"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "GPL-3.0",
+    "cost": "무료 (쓰는 AI 서비스 요금은 별도)",
+    "what_it_is": "말로 Blender를 조종하게 해 주는 연결 플러그인이에요. 3D 프로그램 앞에 통역사를 앉혀 두고 말로 지시하는 것과 비슷해요.",
+    "use_it_to": "상품 목업용 3D 장면이 필요할 때 AI에게 '테이블 위에 병 세 개 놓아 줘'처럼 말하면 Blender 안에서 장면이 만들어져요.",
+    "why_it_matters": "복잡한 메뉴를 다 익히지 않고도 3D 작업을 시작할 수 있어요. 스타는 4만 개예요.",
+    "watch_out": "Blender 재단이 만든 게 아닌 제3자 플러그인이고, GPL-3.0이라 배포할 때 지켜야 할 의무가 있어요. 설치에는 터미널 명령 한 줄이 필요해요.",
+    "korean_notes": null,
+    "stars": 40000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3975
   }
 ]

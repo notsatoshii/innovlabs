@@ -1,0 +1,168 @@
+[
+  {
+    "id": "lemo-opuscar",
+    "name": "Lemo-Opuscar",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "video",
+      "claude-code",
+      "film-styles",
+      "animation"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": null,
+    "cost": "요금 확인 필요 (Claude 사용료는 별도)",
+    "what_it_is": "영화 스타일 99가지를 모아 둔 코딩 에이전트용 화풍 카탈로그예요. 사진관에서 샘플 앨범을 고르면 그 분위기로 찍어 주는 것과 비슷해요.",
+    "use_it_to": "Claude Code에 스타일 하나와 이야기를 주면 영상 모델 없이 코드만으로 짧은 영화를 만들어 줘요. 제품 소개 영상의 분위기를 고를 때 써 보세요.",
+    "why_it_matters": "영상 생성 모델 없이 코드만으로 영상을 만들어요. 스타일 99가지 중에 골라 바로 시작할 수 있고, 스타는 3만 1천 개예요.",
+    "watch_out": "Claude용으로 만들어져서 다른 모델은 스타일이 잘 안 나올 수 있다고 안내해요. 라이선스가 표기돼 있지 않으니 업무에 쓰기 전에 사용 조건을 꼭 확인하세요.",
+    "korean_notes": null,
+    "stars": 31000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3935
+  },
+  {
+    "id": "manim",
+    "name": "Manim",
+    "url": "https://github.com/ManimCommunity/manim",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "animation",
+      "math",
+      "python",
+      "education"
+    ],
+    "difficulty": 4,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "수학 설명 영상을 코드로 그려 주는 애니메이션 엔진이에요. 칠판에 도형을 그리며 설명하는 선생님을 프로그램으로 만든다고 보면 돼요.",
+    "use_it_to": "수업 발표에서 함수 그래프가 변하는 과정을 보여 주고 싶을 때, Python 코드로 장면을 만들어 영상으로 뽑아요.",
+    "why_it_matters": "3Blue1Brown 영상 제작 방식에서 나온 도구예요. 손으로 그리지 않고 정확하게 움직이는 설명 영상을 만들 수 있어요.",
+    "watch_out": "Python 코드를 써야 해서 입문자에겐 높은 편이에요. 원조 3b1b 버전과 설치 방법이 달라 섞으면 문제가 생기니 커뮤니티 판 안내만 따르세요.",
+    "korean_notes": null,
+    "stars": 45000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3945
+  },
+  {
+    "id": "pixelfx",
+    "name": "pixelfx",
+    "url": "https://github.com/patch-gg/pixelfx",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "pixel-art",
+      "animation",
+      "claude-code",
+      "sprite-sheet"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "browser",
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "MIT",
+    "cost": "무료",
+    "what_it_is": "픽셀 아트 효과 244개를 작은 코드로 모아 둔 효과 상자예요. 불꽃, 폭발, 날씨 같은 스티커 모음집에서 골라 쓰는 느낌이에요.",
+    "use_it_to": "갤러리에서 효과를 미리 보고 색을 바꾼 뒤, 사내 행사용 브라우저 미니 게임에 넣거나 스프라이트 시트로 내보내요.",
+    "why_it_matters": "프레임을 하나씩 그리지 않아도 돼요. Claude Code 스킬로 새 효과도 만들 수 있고, 스타는 1만 3천 개예요.",
+    "watch_out": "게임 제작 중심이라 스프라이트 시트를 게임 엔진에 넣는 단계는 코딩 지식이 필요해요. 일부 효과는 다른 제작자의 코드를 바탕으로 했다고 적혀 있어요.",
+    "korean_notes": null,
+    "stars": 13000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3955
+  },
+  {
+    "id": "video-shotcraft",
+    "name": "video-shotcraft",
+    "url": "https://github.com/Vincentwei1021/video-shotcraft",
+    "category": "media",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "video",
+      "claude-code",
+      "codex",
+      "remotion"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON",
+      "SMB"
+    ],
+    "license": "Apache-2.0",
+    "cost": "무료 (Claude Code나 Codex 이용료는 별도)",
+    "what_it_is": "제품 홍보 영상을 코드로 만들어 주는 Claude Code, Codex용 스킬이에요. 내 화면 캡처와 문구로 콘티부터 편집까지 맡는 영상 담당 조수 같아요.",
+    "use_it_to": "스마트스토어나 서비스 소개 영상이 필요할 때 '우리 제품 홍보 영상 만들어 줘'라고 시키면 실제 페이지를 캡처해 영상으로 만들어 줘요.",
+    "why_it_matters": "영상 생성 AI가 아니라 코드로 프레임을 그려서 결과를 계속 고칠 수 있어요. 샷 레시피 124장과 박자 맞춤, 효과음이 들어 있어요.",
+    "watch_out": "Claude Code나 Codex가 먼저 깔려 있어야 해요. 중국 편집 앱 JianYing 내보내기가 들어 있고, README 언어 목록에 한국어는 없어요.",
+    "korean_notes": "README는 영어, 중국어, 일본어 등으로 제공되고 한국어 안내는 목록에 없어요.",
+    "stars": 28000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3965
+  },
+  {
+    "id": "mcp-for-blender",
+    "name": "mcp-for-blender",
+    "url": "https://github.com/ahujasid/mcp-for-blender",
+    "category": "mcp",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "blender",
+      "3d",
+      "mcp",
+      "llm"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "CON"
+    ],
+    "license": "GPL-3.0",
+    "cost": "무료 (쓰는 AI 서비스 요금은 별도)",
+    "what_it_is": "말로 Blender를 조종하게 해 주는 연결 플러그인이에요. 3D 프로그램 앞에 통역사를 앉혀 두고 말로 지시하는 것과 비슷해요.",
+    "use_it_to": "상품 목업용 3D 장면이 필요할 때 AI에게 '테이블 위에 병 세 개 놓아 줘'처럼 말하면 Blender 안에서 장면이 만들어져요.",
+    "why_it_matters": "복잡한 메뉴를 다 익히지 않고도 3D 작업을 시작할 수 있어요. 스타는 4만 개예요.",
+    "watch_out": "Blender 재단이 만든 게 아닌 제3자 플러그인이고, GPL-3.0이라 배포할 때 지켜야 할 의무가 있어요. 설치에는 터미널 명령 한 줄이 필요해요.",
+    "korean_notes": null,
+    "stars": 40000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-21",
+    "sort_order": 3975
+  }
+]
