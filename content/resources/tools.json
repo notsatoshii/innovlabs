@@ -2973,9 +2973,9 @@
     "why_it_matters": "임베딩 모델과 재정렬 기능이 안에 들어 있어서 부품을 따로 조립할 일이 줄어요. 하이브리드 검색이 필요할 때 첫 후보예요.",
     "watch_out": "기능이 많은 만큼 설정도 많아요. 개발자 없이 운영하기는 어렵고, 소규모 팀은 pgvector나 Chroma로 충분해요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 17000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1209
   },
   {
@@ -3002,9 +3002,9 @@
     "why_it_matters": "데이터가 진짜 커졌을 때 여러 서버로 나눠 돌릴 수 있는 몇 안 되는 오픈소스예요. 그 전까지는 이름만 알아 두면 돼요.",
     "watch_out": "여러 대의 서버로 운영하는 걸 전제로 설계돼서, 작은 팀이 쓰기엔 설치부터 과해요. 규모가 필요해지기 전에는 고르지 마세요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 47000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1210
   },
   {
@@ -3031,9 +3031,9 @@
     "why_it_matters": "Supabase 안에 그대로 들어 있어서 저희 앱이 쓰는 방식이에요. 벡터 DB를 따로 운영하지 않아도 되니 인프라가 하나 줄어요.",
     "watch_out": "수천만 건 이상으로 커지면 전용 벡터 DB보다 느려질 수 있어요. 대부분의 팀은 그 규모까지 가지 않지만, 가면 그때 옮기면 돼요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 24000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1211
   },
   {
@@ -3061,9 +3061,9 @@
     "why_it_matters": "Claude Code의 오픈소스 대안으로 가장 오래 검증된 도구예요. 회사 정책상 특정 벤더 도구를 못 쓸 때, 로컬 모델이나 다른 API로 같은 작업 방식을 이어 갈 수 있어요.",
     "watch_out": "터미널 사용에 익숙해야 하고, 모델 API 키와 비용은 따로 챙겨야 해요. Claude Code보다 자율성은 낮은 편이라 한 단계씩 지시하는 방식에 가까워요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 51000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1212
   },
   {
@@ -3090,9 +3090,9 @@
     "why_it_matters": "오픈소스 코딩 에이전트 중 사용자가 가장 많은 축이에요. 터미널이 낯선 사람이 에이전트 방식을 처음 경험하기에 문턱이 낮아요.",
     "watch_out": "설치는 쉽지만 실제로 쓸모 있게 쓰려면 코드가 뭘 하는지 어느 정도는 읽어야 해요. 매 작업마다 승인 버튼을 누르는 게 번거로울 수 있어요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 72000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1213
   },
   {
@@ -3120,9 +3120,9 @@
     "why_it_matters": "역할별 에이전트를 한 편집기 안에서 오가는 방식을 대중화한 도구예요. 지금은 이 아이디어가 다른 도구에도 들어가 있어요.",
     "watch_out": "2026년 5월에 저장소가 보관 처리돼 더 이상 업데이트되지 않아요. 새로 시작한다면 Cline이나 커뮤니티 포크인 ZooCode를 보세요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 24000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1214
   },
   {
@@ -3150,9 +3150,9 @@
     "why_it_matters": "'모델은 내가 고른다'는 원칙을 편집기 수준에서 가장 일찍 보여 준 도구예요. 보안이 엄격한 조직에서 AI 코딩을 도입하는 방법의 원형이에요.",
     "watch_out": "저장소가 읽기 전용으로 바뀌었고 더 이상 적극적으로 관리되지 않아요. 마지막 2.0 버전은 쓸 수 있지만, 새 프로젝트라면 다른 도구를 고르는 게 안전해요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 37000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1215
   },
   {
@@ -3179,9 +3179,9 @@
     "why_it_matters": "'에이전트 한 마리'가 아니라 '에이전트 팀을 운영하는 판'을 오픈소스로 보여 주는 대표 프로젝트예요. 스타 수가 말해 주듯 이 방향에 사람이 몰려 있어요.",
     "watch_out": "앱으로 띄워 쓰는 건 터미널 수준이지만, 손보려면 코드를 만져야 해요. 자율성이 높은 만큼 비용과 실수 범위도 커서 권한을 좁게 주고 시작하세요.",
     "korean_notes": null,
-    "stars": 44000,
-    "stars_dated": "2026-09-01",
-    "last_verified": "2026-09-10",
+    "stars": 97000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1216
   },
   {
@@ -3208,9 +3208,9 @@
     "why_it_matters": "지금 나오는 코딩 에이전트 벤치마크 점수가 어디서 왔는지 알려면 이 계보를 알아야 해요. 설정 파일 하나로 동작을 바꿀 수 있어서 연구용으로 만지기 좋아요.",
     "watch_out": "실무 도구가 아니라 연구 도구예요. 매일 쓸 코딩 도구를 찾는다면 Claude Code나 Aider가 맞아요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 21000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1217
   },
   {
@@ -3238,9 +3238,9 @@
     "why_it_matters": "MCP를 처음부터 중심에 두고 만든 에이전트라, MCP 서버를 하나씩 붙여 가며 확장하는 방식을 배우기에 좋아요. 70개가 넘는 확장이 이미 있어요.",
     "watch_out": "API 키 설정과 확장 연결은 터미널 감각이 필요해요. 큰 회사가 뒤에 있지만 방향이 빠르게 바뀌는 프로젝트라 문서가 화면과 다를 때가 있어요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 58000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1218
   },
   {
@@ -3268,9 +3268,9 @@
     "why_it_matters": "Claude Code에 대한 커뮤니티의 대답이라고 불리는 도구예요. 벤더에 묶이지 않는 에이전트 경로를 원하는 학습자에게 첫 대안이에요.",
     "watch_out": "커뮤니티 속도가 빨라서 버전마다 동작이 조금씩 달라요. 사내에 정착시키려면 버전을 고정하고 쓰는 게 좋아요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 237000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1219
   },
   {
@@ -3385,9 +3385,9 @@
     "why_it_matters": "'AI가 실제로 무엇을 하는가'를 배우는 데 이보다 좋은 저장소는 없다고 저희는 봐요. 강의 영상(Zero to Hero)과 짝을 이뤄요.",
     "watch_out": "파이썬과 딥러닝 기초가 있어야 읽혀요. 직장인이 AI를 잘 쓰는 데는 필요 없고, 원리가 궁금한 사람을 위한 심화 자료예요.",
     "korean_notes": null,
-    "stars": null,
-    "stars_dated": null,
-    "last_verified": "2026-09-10",
+    "stars": 62000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
     "sort_order": 1223
   },
   {
@@ -12626,5 +12626,39 @@
     "stars_dated": "2026-12-01",
     "last_verified": "2026-12-21",
     "sort_order": 3975
+  },
+  {
+    "id": "fabric",
+    "name": "Fabric",
+    "url": "https://github.com/danielmiessler/Fabric",
+    "category": "workflow-automation",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "prompts",
+      "patterns",
+      "cli",
+      "productivity"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "RES",
+      "DOC"
+    ],
+    "license": "MIT",
+    "cost": "무료 (MIT 오픈소스)",
+    "what_it_is": "자주 쓰는 AI 지시문을 '패턴'이라는 레시피 카드로 모아 둔 도구예요. 카드를 고르고 재료만 넣으면 되는 요리 레시피와 비슷해요.",
+    "use_it_to": "긴 글이나 회의 내용을 넣고 요약용 패턴을 골라, 팀장님께 올릴 정리를 매번 같은 틀로 뽑아 볼 수 있어요.",
+    "why_it_matters": "좋은 프롬프트를 매번 새로 쓰거나 찾아 헤매지 않아도 돼요. 스타 4만 5천 개가 붙은 오픈소스예요.",
+    "watch_out": "터미널에서 설치하고 명령어로 써야 해서 비개발자에게는 문턱이 있어요. 여러 사람이 만든 프롬프트라, 회사 자료를 넣기 전에 보안 규정을 확인하세요.",
+    "korean_notes": null,
+    "stars": 45000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
+    "sort_order": 3985
   }
 ]

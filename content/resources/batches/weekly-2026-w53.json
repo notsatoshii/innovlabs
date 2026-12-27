@@ -1,0 +1,36 @@
+[
+  {
+    "id": "fabric",
+    "name": "Fabric",
+    "url": "https://github.com/danielmiessler/Fabric",
+    "category": "workflow-automation",
+    "tags": [
+      "new-2026-12",
+      "agent-path",
+      "prompts",
+      "patterns",
+      "cli",
+      "productivity"
+    ],
+    "difficulty": 3,
+    "status": "reference",
+    "paths": [
+      "agent"
+    ],
+    "tracks": [
+      "RES",
+      "DOC"
+    ],
+    "license": "MIT",
+    "cost": "무료 (MIT 오픈소스)",
+    "what_it_is": "자주 쓰는 AI 지시문을 '패턴'이라는 레시피 카드로 모아 둔 도구예요. 카드를 고르고 재료만 넣으면 되는 요리 레시피와 비슷해요.",
+    "use_it_to": "긴 글이나 회의 내용을 넣고 요약용 패턴을 골라, 팀장님께 올릴 정리를 매번 같은 틀로 뽑아 볼 수 있어요.",
+    "why_it_matters": "좋은 프롬프트를 매번 새로 쓰거나 찾아 헤매지 않아도 돼요. 스타 4만 5천 개가 붙은 오픈소스예요.",
+    "watch_out": "터미널에서 설치하고 명령어로 써야 해서 비개발자에게는 문턱이 있어요. 여러 사람이 만든 프롬프트라, 회사 자료를 넣기 전에 보안 규정을 확인하세요.",
+    "korean_notes": null,
+    "stars": 45000,
+    "stars_dated": "2026-12-01",
+    "last_verified": "2026-12-28",
+    "sort_order": 3985
+  }
+]
