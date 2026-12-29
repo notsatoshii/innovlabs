@@ -256,6 +256,8 @@ export interface I2Pick extends IBase {
   answer: string;
   xp: ItemXp;
   wrongLine: string;
+  /** Shown on the right pick instead of the plain "맞아요." (pack mode). */
+  rightLine?: string;
   chips: { name: string; find: string; placeholder?: string }[]; // `find` is a substring of the wrong doc; `placeholder` for an own-output chip's line
   /** Own-output only: the question under the round toggle, above the pick buttons. */
   ask?: string;
@@ -339,6 +341,10 @@ export interface I11AssistantLab extends IBase {
   minChars: number;
   packText?: string; // the 해담리빙 material offered as 복사
   exampleText?: string; // review-only "예시 결과 넣기"
+  /** The line `exampleText` invented (a substring of it). When the learner's
+   *  pasted round is the example, the "find the invented line" step checks
+   *  the mark against it (B1; review fix pass 2026-11-22). */
+  exampleTarget?: string;
   xp: ItemXp;
 }
 
@@ -497,6 +503,8 @@ export interface InterestResponse {
 /** POST /api/course/skip — the skip test's result; on pass the server
  *  credits the skippable screens' XP in the level (game design §3.1). */
 export interface SkipRequest {
+  /** The level's course; without it the route takes the level's course for this learner (levels.ts courseForLevel). */
+  course?: MissionContent["course"];
   level: number;
   cards: string[]; // answers in card order
   pick: string;

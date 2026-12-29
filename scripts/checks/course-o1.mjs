@@ -10,8 +10,13 @@
 // The script uses its own fixture missions, never the real course: it
 // upserts them into course_content with the service role as spine0 Levels 11
 // and 12 (spine0 has Levels 1 to 3 only, so no learner sees them) with ids
-// M12.Z1, M12.Z2, M12.Z3, S12Z, M11.Z1, M11.Z2, S11Z, and deletes them at the
-// end, with the two accounts' course_local rows for them and their spine0
+// M12.Z1, M12.Z2, M12.Z3, S12Z, M11.Z1, M11.Z2, S11Z (the level gate's
+// fixture zone), and as SMB Levels 1 to 3 (on no learner's map, the map's
+// Levels 1 to 3 are spine0) with ids M1.V1, M2.V1, S2V, M3.V1, S3V. One more,
+// M12.W1 on spine2 Level 12, is where the level map puts Level 12 for every
+// learner: it is written just before the map checks and deleted right after
+// them (a few seconds). The content rows go first at the end, each cleanup
+// step on its own, with the two accounts' course_local rows for them and their spine0
 // Level 12 course_interest rows. It
 // resets the two accounts' course rows for those missions first and removes
 // them, the learner's work_map and drill drafts and the work_map_submitted
@@ -36,6 +41,11 @@
 // the mission does not have; "tell me when Level N opens" writes one
 // course_interest row through POST /api/course/interest, only once the level
 // before it is done, no XP, a second tap adds nothing;
+// multi-level plumbing 2026-11-24: the /app/course level strip and its
+// `level` param (bad values open the default level), a 준비 중 level, a paid
+// level's preview card, a locked level once bought, the cross-level gate on a
+// level's first mission (route, state and mission page), and the skip page
+// and route taking the level (402 for a level not bought);
 // and RLS: a learner reads own course_xp, course_local and course_interest
 // rows only, cannot insert or update them, anon reads nothing.
 import { readFileSync } from "node:fs";
@@ -154,9 +164,9 @@ const Z3 = mission({
     ]),
   ],
 });
-const skipTest = (id, level) =>
+const skipTest = (id, level, course = "spine0") =>
   mission({
-    id, level, ord: 1, kind: "skip_test", caps: { 시험: 0 },
+    id, course, level, ord: 1, kind: "skip_test", caps: { 시험: 0 },
     screens: [
       screen("t1", "해보기", [{ t: "i", i: { id: "t1.sort", type: "I1", bins: ["p", "j"], cards: cards(2), xp: { part: "시험", per: 0, retry: 0 } } }]),
       screen("t2", "해보기", [{ t: "i", i: { id: "t2.pick", type: "I2", docs: [{ v: "A", label: "가", text: "지어낸 숫자가 있어요." }, { v: "B", label: "나", text: "출처가 있어요." }], answer: "B", xp: { part: "시험", right: 0 }, wrongLine: "다시 봐요.", chips: [{ name: "숫자", find: "지어낸 숫자" }] } }]),
@@ -185,7 +195,30 @@ const Y2 = mission({
     screen("s2", "내 업무에", [{ t: "i", i: { id: "s2.r1", type: "I11", round: 1, steps: ["점검용이에요."], minChars: 10, xp: { part: "실습", right: 10 } } }]),
   ],
 });
-const FIXTURES = [Z1, Z2, Z3, S12, Y1, Y2, S11];
+// Multi-level map: one mission on spine2 Level 12, where the map puts Level 12
+// for every learner (spine2 has no real content yet). Paid until the check
+// grants spine2, then locked (Level 11 has no content, so it is never done).
+// The map shows it to every learner while it exists, so it is written right
+// before the map checks and deleted right after them (not in FIXTURES).
+const W1 = mission({
+  id: "M12.W1", course: "spine2", level: 12, ord: 1, boss: true,
+  levelTitle: "점검 레벨", levelGoal: "점검용 레벨 목표예요.", title: "점검 유료 미션",
+  caps: { 예측: 10 },
+  screens: [screen("s1", "상황", [{ t: "i", i: i6("s1.p") }])],
+});
+// The cross-level gate, both directions: SMB Levels 1-3 sit on no learner's
+// map (the map's Levels 1-3 are spine0), and SMB follows its own chain
+// (levels.ts gateRule: SMB L2 waits for SMB L1, L3 for L2).
+const oneScreen = (id, level) =>
+  mission({ id, course: "SMB", level, ord: 1, boss: true, caps: { 예측: 10 }, screens: [screen("s1", "상황", [{ t: "i", i: i6("s1.p") }])] });
+const V1 = oneScreen("M1.V1", 1);
+const V2 = oneScreen("M2.V1", 2);
+const V3 = oneScreen("M3.V1", 3);
+const SV2 = skipTest("S2V", 2, "SMB");
+const SV3 = skipTest("S3V", 3, "SMB");
+const FIXTURES = [Z1, Z2, Z3, S12, Y1, Y2, S11, V1, V2, SV2, V3, SV3];
+const ALL_IDS = [...FIXTURES.map((m) => m.id), W1.id];
+const fixtureRow = (m, now) => ({ mission_id: m.id, course: m.course, level: m.level, ord: m.ord, version: 1, data: m, updated_at: now });
 /** A work_map draft body for PUT /api/drafts/work_map with two rows of the given kinds. */
 const draft = (kinds) => ({
   data: {
@@ -200,20 +233,29 @@ const draft = (kinds) => ({
 });
 const IDS = FIXTURES.map((m) => m.id);
 
+/** Deletes the accounts' check rows. Every step runs even when one fails; the failures are thrown together at the end. */
 async function reset() {
-  for (const t of ["course_xp", "course_progress", "course_badge"]) {
-    const q = admin.from(t).delete().in("user_id", [learner.id, other.id]);
-    const { error } = t === "course_badge" ? await q.eq("badge_id", "zz_check_badge") : await q.in("mission_id", IDS);
-    if (error) throw new Error(`reset ${t}: ${error.message}`);
+  const both = [learner.id, other.id];
+  const steps = [
+    ["course_xp", () => admin.from("course_xp").delete().in("user_id", both).in("mission_id", ALL_IDS)],
+    ["course_progress", () => admin.from("course_progress").delete().in("user_id", both).in("mission_id", ALL_IDS)],
+    ["course_badge", () => admin.from("course_badge").delete().in("user_id", both).eq("badge_id", "zz_check_badge")],
+    ["artifact_draft", () => admin.from("artifact_draft").delete().eq("user_id", learner.id).in("kind", ["work_map", "drill"])],
+    ["course_local", () => admin.from("course_local").delete().in("user_id", both).in("mission_id", ALL_IDS)],
+    ["course_interest", () => admin.from("course_interest").delete().in("user_id", both).eq("course", "spine0").eq("level", 12)],
+    // 0014: the grants this check gives its accounts (found by their note).
+    ["course_entitlement", () => admin.from("course_entitlement").delete().in("user_id", both).eq("note", "zz_check")],
+  ];
+  const failed = [];
+  for (const [name, run] of steps) {
+    try {
+      const { error } = await run();
+      if (error) failed.push(`${name}: ${error.message}`);
+    } catch (e) {
+      failed.push(`${name}: ${e.message}`);
+    }
   }
-  await admin.from("artifact_draft").delete().eq("user_id", learner.id).in("kind", ["work_map", "drill"]);
-  const local = await admin.from("course_local").delete().in("user_id", [learner.id, other.id]).in("mission_id", IDS);
-  if (local.error) throw new Error(`reset course_local: ${local.error.message}`);
-  const interest = await admin.from("course_interest").delete().in("user_id", [learner.id, other.id]).eq("course", "spine0").eq("level", 12);
-  if (interest.error) throw new Error(`reset course_interest: ${interest.error.message}`);
-  // 0014: the grant this check gives its accounts (found by its note).
-  const ent = await admin.from("course_entitlement").delete().in("user_id", [learner.id, other.id]).eq("note", "zz_check");
-  if (ent.error) throw new Error(`reset course_entitlement: ${ent.error.message}`);
+  if (failed.length > 0) throw new Error(`reset: ${failed.join("; ")}`);
 }
 
 // --- Setup ---------------------------------------------------------------------
@@ -222,7 +264,7 @@ await reset();
 {
   const now = new Date().toISOString();
   const { error } = await admin.from("course_content").upsert(
-    FIXTURES.map((m) => ({ mission_id: m.id, course: m.course, level: m.level, ord: m.ord, version: 1, data: m, updated_at: now })),
+    FIXTURES.map((m) => fixtureRow(m, now)),
     { onConflict: "mission_id" },
   );
   if (error) throw new Error(`fixtures: ${error.message}`);
@@ -273,6 +315,126 @@ try {
     if (grant.error) throw new Error(`grants: ${grant.error.message}`);
     const theirs = await restRows(`course_entitlement?select=id&user_id=eq.${other.id}`, learner.token);
     check("a learner cannot read another learner's entitlement", theirs.status === 200 && theirs.rows?.length === 0, theirs);
+  }
+  // --- Multi-level map (/app/course?level=N): param, soon, paid, locked ---
+  // W1 is on every learner's map while it exists: written here, deleted in this block's finally.
+  {
+    const w = await admin.from("course_content").upsert([fixtureRow(W1, new Date().toISOString())], { onConflict: "mission_id" });
+    if (w.error) throw new Error(`fixture W1: ${w.error.message}`);
+  }
+  try {
+    const page = async (path) => {
+      const res = await fetch(BASE + path, { headers: { cookie: learner.cookie }, redirect: "manual" });
+      const html = res.status === 200 ? await res.text() : "";
+      // A redirect after streaming began (the /app loading boundary) comes as a meta refresh.
+      const meta = /<meta[^>]*id="__next-page-redirect"[^>]*content="[^"]*url=([^"]+)"/.exec(html)?.[1] ?? "";
+      const location = (res.headers.get("location") ?? meta).replace(/&amp;/g, "&");
+      return { status: res.status, location, redirected: (res.status >= 300 && res.status < 400) || !!meta, html };
+    };
+    const chips = (html) => [...html.matchAll(/<a[^>]*c-lvchip[^>]*>/g)].map((m) => m[0]);
+    const current = (html) => {
+      const tag = chips(html).find((t) => t.includes('aria-current="page"'));
+      return tag ? Number(/level=(\d+)/.exec(tag)?.[1]) : null;
+    };
+    const chipState = (html, n) => /is-(done|open|locked|paid|soon)/.exec(chips(html).find((t) => t.includes(`level=${n}"`)) ?? "")?.[1] ?? null;
+
+    const home = await page("/app/course");
+    const start = current(home.html);
+    check("map: twelve level chips, one current", home.status === 200 && chips(home.html).length === 12 && start !== null, { status: home.status, chips: chips(home.html).length });
+    check("map: Level 2 is soon (no content), Level 12 paid (the fixture, not bought)", chipState(home.html, 2) === "soon" && chipState(home.html, 12) === "paid", [chipState(home.html, 2), chipState(home.html, 12)]);
+    const bad = [];
+    for (const raw of ["abc", "0", "13", "99", "01", "1.5", "-1", ""]) {
+      const r = await page(`/app/course?level=${encodeURIComponent(raw)}`);
+      if (r.status !== 200 || current(r.html) !== start) bad.push({ raw, status: r.status, current: current(r.html) });
+    }
+    const twice = await page("/app/course?level=2&level=3");
+    if (twice.status !== 200 || current(twice.html) !== start) bad.push({ raw: "2&3", status: twice.status, current: current(twice.html) });
+    check("level param: a bad value opens the default level", bad.length === 0, bad);
+    const one = await page("/app/course?level=1");
+    check("level param: ?level=1 shows Level 1", one.status === 200 && current(one.html) === 1, current(one.html));
+
+    const soon = await page("/app/course?level=2");
+    check("soon level: the 준비 중 card", soon.status === 200 && current(soon.html) === 2 && soon.html.includes("아직 준비 중이에요") && !soon.html.includes("/app/course/m/"), current(soon.html));
+
+    const paid = await page("/app/course?level=12");
+    check(
+      "paid level: title, goal and mission titles from the preview, the paid note, no mission link",
+      paid.status === 200 &&
+        current(paid.html) === 12 &&
+        paid.html.includes("점검 레벨") &&
+        paid.html.includes("점검용 레벨 목표예요.") &&
+        paid.html.includes("점검 유료 미션") &&
+        paid.html.includes("이 레벨은 수강 신청을 하신 뒤에 열려요.") &&
+        !paid.html.includes("/app/course/m/M12.W1"),
+      current(paid.html),
+    );
+    const skipBody = { cards: ["p", "j"], pick: "B", spotTaps: [], seconds: 10 };
+    const paidSkip = await post("/api/course/skip", { level: 12, ...skipBody }, learner);
+    check("skip route: Level 12 without a course takes spine2; not bought -> 402", paidSkip.status === 402 && paidSkip.json?.error === "not_entitled", paidSkip);
+    const paidMission = await post("/api/course/progress", { missionId: "M12.W1", screen: 0 }, learner);
+    check("paid fixture mission -> 402 not_entitled", paidMission.status === 402, paidMission);
+
+    const grant = await admin.from("course_entitlement").insert({ user_id: learner.id, courses: ["spine2"], source: "grant", note: "zz_check" });
+    if (grant.error) throw new Error(`spine2 grant: ${grant.error.message}`);
+    const locked = await page("/app/course?level=12");
+    check(
+      "locked level: bought, Level 11 is 준비 중 -> says the level before is not open yet (not 'finish Level 11'), missions listed, no mission link",
+      locked.status === 200 &&
+        current(locked.html) === 12 &&
+        chipState(locked.html, 12) === "locked" &&
+        locked.html.includes("앞 레벨이 아직 준비 중이에요") &&
+        !locked.html.includes("끝내면 열려요") &&
+        locked.html.includes("점검 유료 미션") &&
+        !locked.html.includes("/app/course/m/M12.W1"),
+      { current: current(locked.html), state: chipState(locked.html, 12) },
+    );
+    const gated = await post("/api/course/progress", { missionId: "M12.W1", screen: 0 }, learner);
+    check("cross-level gate: the first mission of a level waits for the level before it -> 409", gated.status === 409 && gated.json?.error === "mission_locked", gated);
+    const st = await get("/api/course/state?course=spine2&level=12", learner);
+    check("state spine2 L12: its first mission is locked", st.status === 200 && st.json?.data?.missions?.[0]?.status === "locked", st.json?.data?.missions);
+    const playPage = await page("/app/course/m/M12.W1");
+    check("mission page of a gated first mission -> back to its level with the level-locked note", playPage.redirected && playPage.location.includes("level=12") && playPage.location.includes("note=level_locked"), playPage);
+    const noSkip = await post("/api/course/skip", { level: 12, ...skipBody }, learner);
+    check("skip route: bought level without a skip test -> 404", noSkip.status === 404 && noSkip.json?.error === "no_skip_test", noSkip);
+    const skipPage = await page("/app/course/skip?level=12");
+    check("skip page ?level=12 (no test there) -> back to Level 12 with the skip note", skipPage.redirected && skipPage.location.includes("level=12") && skipPage.location.includes("note=skip"), skipPage);
+    const skipBad = await page("/app/course/skip?level=abc");
+    check("skip page with a bad level -> back to the map with the skip note", skipBad.redirected && skipBad.location.includes("note=skip"), skipBad);
+  } finally {
+    const gone = await admin.from("course_content").delete().eq("mission_id", W1.id);
+    if (gone.error) console.error(`fixture W1 cleanup failed: ${gone.error.message}`);
+  }
+
+  // --- Cross-level gate, both directions (SMB Levels 1-3, on no learner's map) ---
+  {
+    const g = await admin.from("course_entitlement").insert({ user_id: learner.id, courses: ["SMB"], source: "grant", note: "zz_check" });
+    if (g.error) throw new Error(`SMB grant: ${g.error.message}`);
+    const skipOk = { cards: ["p", "j"], pick: "B", spotTaps: ["지어낸 숫자 99% 상승이에요."], seconds: 10 };
+    const l2 = await progress({ missionId: "M2.V1", screen: 0 });
+    check("gate: L2's first mission locked while L1 is not done -> 409", l2.status === 409 && l2.json?.error === "mission_locked", l2);
+    const s2 = await post("/api/course/skip", { course: "SMB", level: 2, ...skipOk }, learner);
+    check("gate: L2's skip test refused while L1 is not done -> 409 not_available", s2.status === 409 && s2.json?.error === "not_available", s2);
+    const s2start = await progress({ missionId: "S2V", screen: 0 });
+    check("gate: L2's skip test cannot even start while L1 is not done -> 409", s2start.status === 409, s2start);
+    const st2 = await get("/api/course/state?course=SMB&level=2", learner);
+    check("gate: state L2 -> first mission locked, skip test not offered", st2.json?.data?.missions?.[0]?.status === "locked" && st2.json.data.skipTest.available === false, st2.json?.data);
+
+    const a1 = await answer({ missionId: "M1.V1", interactionId: "s1.p", answer: "b" });
+    const d1 = await progress({ missionId: "M1.V1", screen: 0, done: true });
+    check("gate: L1 boss done", a1.status === 200 && d1.status === 200 && !!d1.json?.data?.doneAt, [a1, d1]);
+    const st2b = await get("/api/course/state?course=SMB&level=2", learner);
+    check("gate: L2 opens once L1's boss is done (first mission open, skip test offered)", st2b.json?.data?.missions?.[0]?.status === "open" && st2b.json.data.skipTest.available === true, st2b.json?.data);
+    const l3 = await progress({ missionId: "M3.V1", screen: 0 });
+    check("gate: L3 still locked while L2 is not done -> 409", l3.status === 409 && l3.json?.error === "mission_locked", l3);
+    const s3 = await post("/api/course/skip", { course: "SMB", level: 3, ...skipOk }, learner);
+    check("gate: L3's skip test refused while L2 is not done -> 409 not_available", s3.status === 409 && s3.json?.error === "not_available", s3);
+
+    const pass2 = await post("/api/course/skip", { course: "SMB", level: 2, ...skipOk }, learner);
+    check("gate: L2 skip test passed", pass2.status === 200 && pass2.json?.data?.result === "passed", pass2);
+    const st3 = await get("/api/course/state?course=SMB&level=3", learner);
+    check("gate: L3 opens after L2's skip pass (boss not done)", st3.json?.data?.missions?.[0]?.status === "open" && st3.json.data.skipTest.available === true, st3.json?.data);
+    const l3b = await progress({ missionId: "M3.V1", screen: 0 });
+    check("gate: L3's first mission now plays -> 200", l3b.status === 200, l3b);
   }
   // --- Anon and no profile ---
   for (const [method, path] of [["POST", "/api/course/answer"], ["POST", "/api/course/step"], ["POST", "/api/course/progress"], ["POST", "/api/course/skip"], ["POST", "/api/course/local"], ["POST", "/api/course/interest"], ["GET", "/api/course/state?course=spine0&level=12"]]) {
@@ -412,7 +574,7 @@ try {
   {
     const st = await get("/api/course/state?course=spine0&level=12", learner);
     check("state: Z1 done, Z2 open, badge earned, skip test no longer offered", st.json?.data?.missions?.[0]?.status === "done" && st.json.data.missions[1].status === "open" && st.json.data.badges.find((b) => b.id === "zz_check_badge")?.earned === true && st.json.data.skipTest.available === false, st.json?.data);
-    const skip = await post("/api/course/skip", { level: 12, cards: ["p", "j"], pick: "B", spotTaps: ["지어낸 숫자 99% 상승이에요."], seconds: 10 }, learner);
+    const skip = await post("/api/course/skip", { course: "spine0", level: 12, cards: ["p", "j"], pick: "B", spotTaps: ["지어낸 숫자 99% 상승이에요."], seconds: 10 }, learner);
     check("skip test once a mission is done -> 409 not_available", skip.status === 409 && skip.json?.error === "not_available", skip);
 
     const early = await progress({ missionId: "M12.Z2", screen: 2, done: true });
@@ -489,9 +651,12 @@ try {
 
   // --- Skip test (Level 11) ---
   {
+    // Before the skip pass: Level 11 is not done yet (a pass counts as done).
+    const early = await post("/api/course/interest", { course: "spine0", level: 12 }, learner);
+    check("interest: before the level before it is done -> 409 level_not_done", early.status === 409 && early.json?.error === "level_not_done", early);
     const st = await get("/api/course/state?course=spine0&level=11", learner);
     check("state L11: skip test offered", st.json?.data?.skipTest?.available === true && st.json.data.skipTest.result === null, st.json?.data);
-    const bodyBad = await post("/api/course/skip", { level: 11, cards: "p", pick: "B", spotTaps: [], seconds: 1 }, learner);
+    const bodyBad = await post("/api/course/skip", { course: "spine0", level: 11, cards: "p", pick: "B", spotTaps: [], seconds: 1 }, learner);
     check("skip with a bad body -> 400", bodyBad.status === 400, bodyBad);
     const start = await progress({ missionId: "S11Z", screen: 0 });
     check(
@@ -509,13 +674,13 @@ try {
     check("progress cannot finish a skip test", doneSkip.status === 400, doneSkip);
     // Past the 3-minute clock on the server: the clock is a display only now.
     await admin.from("course_progress").update({ updated_at: new Date(Date.now() - 240 * 1000).toISOString() }).eq("user_id", learner.id).eq("mission_id", "S11Z");
-    const pass = await post("/api/course/skip", { level: 11, cards: ["p", "j"], pick: "B", spotTaps: ["계산한 값 +8%예요.", "첫 문장이에요.", "지어낸 숫자 99% 상승이에요."], seconds: 30 }, learner);
+    const pass = await post("/api/course/skip", { course: "spine0", level: 11, cards: ["p", "j"], pick: "B", spotTaps: ["계산한 값 +8%예요.", "첫 문장이에요.", "지어낸 숫자 99% 상승이에요."], seconds: 30 }, learner);
     check("skip pass credits the skippable items (4 x 5), past the clock; a neutral tap uses no tap", pass.status === 200 && pass.json?.data?.result === "passed" && pass.json.data.credited === 20, pass);
     const played = await answer({ missionId: "M11.Z1", interactionId: "s1.sort", itemKey: "c1", answer: "p" });
     check("a credited item pays 0 when played", played.status === 200 && played.json?.data?.amount === 0 && played.json.data.missionXp === 20, played);
     const notCredited = await answer({ missionId: "M11.Z1", interactionId: "s2.p", answer: "b" });
     check("an unskippable item still pays", notCredited.json?.data?.amount === 10, notCredited);
-    const twice = await post("/api/course/skip", { level: 11, cards: ["j", "p"], pick: "A", spotTaps: [], seconds: 999 }, learner);
+    const twice = await post("/api/course/skip", { course: "spine0", level: 11, cards: ["j", "p"], pick: "A", spotTaps: [], seconds: 999 }, learner);
     check(
       "skip test one attempt: a repeat gets the stored pass back, credits nothing new (review P1-2)",
       twice.status === 200 && twice.json?.data?.result === "passed" && twice.json.data.replay === true && twice.json.data.credited === 0,
@@ -533,8 +698,6 @@ try {
 
     const locked = await local({ missionId: "M11.Z2", rounds: { 1: round1 } });
     check("local: a locked mission -> 409", locked.status === 409 && locked.json?.error === "mission_locked", locked);
-    const early = await interest({ course: "spine0", level: 12 });
-    check("interest: before the level before it is done -> 409 level_not_done", early.status === 409 && early.json?.error === "level_not_done", early);
 
     const y1done = await progress({ missionId: "M11.Z1", screen: 1, done: true });
     check("M11.Z1 done (opens M11.Z2)", y1done.status === 200 && !!y1done.json?.data?.doneAt, y1done);
@@ -549,12 +712,23 @@ try {
       row?.rounds?.["1"] === round1 && row.choices?.["s1.acc"] === "personal" && row.slip === true,
       row,
     );
+    // Code review 2026-11-22: a key the mission no longer has is dropped (200),
+    // never stored, so an old row cannot block later saves; a hold option is a
+    // stored pick (the learner went on with it).
     const r2 = await local({ missionId: "M11.Z2", rounds: { 2: "없는 라운드의 결과예요." } });
-    check("local: a round the mission has no I11 for -> 422", r2.status === 422 && r2.json?.problems?.includes("rounds.2"), r2);
-    const hold = await local({ missionId: "M11.Z2", choices: { "s1.acc": "later" } });
-    check("local: a hold option is no stored pick -> 422", hold.status === 422, hold);
+    check("local: a round the mission has no I11 for is dropped -> 200", r2.status === 200, r2);
     const unknown = await local({ missionId: "M11.Z2", choices: { "s9.x": "a" } });
-    check("local: an unknown interaction -> 422", unknown.status === 422, unknown);
+    check("local: an unknown interaction is dropped -> 200", unknown.status === 200, unknown);
+    const hold = await local({ missionId: "M11.Z2", choices: { "s1.acc": "later" } });
+    check("local: a hold option is a stored pick -> 200", hold.status === 200, hold);
+    const { data: afterStale } = await admin.from("course_local").select("rounds, choices").eq("user_id", learner.id).eq("mission_id", "M11.Z2").maybeSingle();
+    check(
+      "local: dropped keys are not stored; the hold pick is",
+      !afterStale?.rounds?.["2"] && !("s9.x" in (afterStale?.choices ?? {})) && afterStale?.choices?.["s1.acc"] === "later",
+      afterStale,
+    );
+    const badType = await local({ missionId: "M11.Z2", choices: { "s1.acc": 5 } });
+    check("local: a choice that is not a string -> 422", badType.status === 422, badType);
     const big = await local({ missionId: "M11.Z2", rounds: { 1: "가".repeat(20001) } });
     check("local: a round over 20,000 characters -> 422", big.status === 422, big);
     const empty = await local({ missionId: "M11.Z2" });
@@ -631,11 +805,18 @@ try {
     }
   }
 } finally {
-  // --- Cleanup ---
-  await reset();
-  if (insertedEventIds.length > 0) await admin.from("profile_event").delete().in("id", insertedEventIds);
-  const { error } = await admin.from("course_content").delete().in("mission_id", IDS);
-  if (error) console.error(`fixture cleanup failed: ${error.message}`);
+  // --- Cleanup: the fixture content first (learners can see it), each step on its own ---
+  const cleanup = async (name, fn) => {
+    try {
+      const r = await fn();
+      if (r?.error) console.error(`cleanup ${name} failed: ${r.error.message}`);
+    } catch (e) {
+      console.error(`cleanup ${name} failed: ${e.message}`);
+    }
+  };
+  await cleanup("course_content", () => admin.from("course_content").delete().in("mission_id", ALL_IDS));
+  await cleanup("course rows", () => reset());
+  if (insertedEventIds.length > 0) await cleanup("profile_event", () => admin.from("profile_event").delete().in("id", insertedEventIds));
 }
 
 const failed = results.filter((r) => !r.pass).length;

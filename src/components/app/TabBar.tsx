@@ -89,6 +89,11 @@ function isActive(pathname: string, href: string): boolean {
 export function TabBar() {
   const pathname = usePathname();
 
+  // Inside a mission or the skip test the course player's own action bar sits
+  // at the bottom of the screen, with the way back to the map in its header
+  // (review fix pass 2026-11-22): the tab bar would cover its primary button.
+  if (pathname.startsWith("/app/course/m/") || pathname === "/app/course/skip") return null;
+
   return (
     <nav
       aria-label="앱 메뉴"

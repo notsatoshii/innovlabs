@@ -9,12 +9,27 @@
 // "예시 결과 넣기" fills the review example. A round saved with it is recorded
 // at 0 XP and the screen says so before the learner saves (rulebook:
 // evidence, never self-report; audience review #9).
+//
+// What is pasted but not saved yet stays in this tab (useSessionDraft), and
+// the save step sits in the player's action bar: one tap saves the round and
+// moves on (review fix pass 2026-11-22).
 
 import { useState } from "react";
 import type { I11AssistantLab as I11 } from "@/lib/course/types";
 import { Rich } from "./Blocks";
 import { CopyButton } from "./CopyButton";
-import { NetLine, amountText, ownMaterial, retryable, useAward, usePlayer, type InteractionProps } from "./context";
+import {
+  NetLine,
+  amountText,
+  ownMaterial,
+  retryable,
+  useAward,
+  usePlayer,
+  useScreenAction,
+  useSessionDraft,
+  type InteractionProps,
+} from "./context";
+import { PastedText } from "./PastedText";
 import { squash } from "./SpanDoc";
 
 const TOO_SHORT = "결과가 너무 짧아요. 어시스턴트의 답을 통째로 붙여 넣으세요.";
@@ -24,7 +39,7 @@ const MAX_CHARS = 20000;
 export function I11AssistantLab({ i, onDone }: InteractionProps<I11>) {
   const { local, setLocal, packs } = usePlayer();
   const { stepResult, error, retry } = useAward();
-  const [text, setText] = useState(local.rounds[i.round] ?? "");
+  const [text, setText, clearText] = useSessionDraft<string>(i.id, () => local.rounds[i.round] ?? "");
   const [saved, setSaved] = useState(false);
   const [paid, setPaid] = useState<number | null>(null);
   const [ownTicked, setOwnTicked] = useState(false);
@@ -38,15 +53,19 @@ export function I11AssistantLab({ i, onDone }: InteractionProps<I11>) {
   // The review example, not the learner's own assistant: recorded, not paid.
   const isExample = !!i.exampleText && !!v && squash(v) === squash(i.exampleText);
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setLocal((l) => ({ ...l, rounds: { ...l.rounds, [i.round]: v } }));
     const res = await stepResult(i.id, i.xp.part, { example: isExample });
     if (res.ok) setPaid(res.data.amount);
     if (res.ok || retryable(res.error)) {
       setSaved(true);
+      clearText();
       onDone();
+      return true;
     }
+    return false;
   };
+  useScreenAction(i.id, saved ? null : { label: `${i.round}라운드 결과 저장`, ready: !!v && !problem, run: save });
 
   return (
     <div className="flex flex-col gap-3">
@@ -76,7 +95,9 @@ export function I11AssistantLab({ i, onDone }: InteractionProps<I11>) {
             </div>
             <details className="c-details">
               <summary>재료 보기</summary>
-              <pre className="c-doc">{i.packText}</pre>
+              <div className="c-doc">
+                <PastedText text={i.packText} />
+              </div>
             </details>
           </>
         ))}
@@ -109,19 +130,10 @@ export function I11AssistantLab({ i, onDone }: InteractionProps<I11>) {
           {problem}
         </p>
       )}
-      {saved ? (
+      {saved && (
         <p className="c-okline" role="status">
           {`✓ ${i.round}라운드 완료${amountText(paid)}${isExample ? " (예시 결과, XP 없음)" : ""}`}
         </p>
-      ) : (
-        <button
-          type="button"
-          className="nb-btn nb-btn-white c-btn"
-          disabled={!v || !!problem}
-          onClick={() => void save()}
-        >
-          붙여 넣기 완료
-        </button>
       )}
       <NetLine error={error} onRetry={() => void retry()} />
     </div>

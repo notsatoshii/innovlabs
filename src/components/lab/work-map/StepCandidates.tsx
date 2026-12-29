@@ -22,6 +22,7 @@ export function StepCandidates({
   onGoClassify,
   firstNote = "후보 1은 매주 하는 업무여야 해요. 이번 주 시간 기록에 잡혀야 하거든요.",
   rules,
+  compact = false,
 }: {
   draft: WorkMapDraft;
   setDraft: SetWorkMap;
@@ -30,6 +31,8 @@ export function StepCandidates({
   firstNote?: string;
   /** The online course's rules (flex candidates, course wording); the lab when absent. */
   rules?: WorkMapRules;
+  /** The online course's screen already gives the intro: only the lines it does not say stay. */
+  compact?: boolean;
 }) {
   const flex = rules?.candidates === "flex";
   // One scoring card open at a time keeps the page short on a phone.
@@ -40,10 +43,18 @@ export function StepCandidates({
 
   const byId = new Map(draft.rows.map((r) => [r.id, r]));
   const hourly = draft.rows.filter((r) => r.kind === "P" && r.hours >= 1);
-  const eligible = (flex && hourly.length < 4 ? draft.rows.filter((r) => r.kind === "P") : hourly).sort(
+  const rankOf = (rowId: string) => draft.candidates.findIndex((c) => c.rowId === rowId);
+  const byHours = (flex && hourly.length < 4 ? draft.rows.filter((r) => r.kind === "P") : hourly).sort(
     (a, b) => b.hours - a.hours,
   );
-  const rankOf = (rowId: string) => draft.candidates.findIndex((c) => c.rowId === rowId);
+  // In the course the picked rows lead the list in their order (1, 2, 3), so
+  // 후보 3 never sits above 후보 2; the lab keeps its hours order.
+  const eligible = flex
+    ? [
+        ...byHours.filter((r) => rankOf(r.id) >= 0).sort((a, b) => rankOf(a.id) - rankOf(b.id)),
+        ...byHours.filter((r) => rankOf(r.id) < 0),
+      ]
+    : byHours;
   const picked = draft.candidates.length;
   // How many to pick: three in the lab; one per P row, up to three, in the course.
   const want = flex ? candidateTarget(draft, rules) : 3;
@@ -83,6 +94,19 @@ export function StepCandidates({
 
   return (
     <div className="flex flex-col gap-4">
+      {compact ? (
+        <section className="nb-flat px-4 py-3 text-sm leading-relaxed">
+          <p className="text-gray-700">
+            다른 사람이 관리하는 일은 점수가 높아도 3번으로 내리고, 1번과 2번은 처음부터 끝까지 내가 맡은 일로
+            두세요.
+          </p>
+          {flex && want < 3 && (
+            <p className="mt-2 font-bold">
+              처리 줄이 {want}개뿐이라 후보도 {want}개만 골라요.
+            </p>
+          )}
+        </section>
+      ) : (
       <section className="nb-flat px-4 py-4 text-sm leading-relaxed">
         <h2 className="mb-2 text-base font-extrabold">{flex ? "후보 고르기" : "3. 후보 고르기"}</h2>
         {flex ? (
@@ -116,12 +140,13 @@ export function StepCandidates({
           </p>
         )}
       </section>
+      )}
 
       <section className="nb-card px-4 py-4">
         <h3 className="text-[15px] font-extrabold">
-          {flex ? "처리 줄" : "주 1시간 이상인 P 업무"}{" "}
+          {flex ? `처리 줄 ${eligible.length}개` : "주 1시간 이상인 P 업무"}{" "}
           <span className="text-sm font-bold text-gray-600">
-            {want}개 중 {picked}개 고름
+            {flex ? `· 후보 ${want}개 중 ${picked}개 고름` : `${want}개 중 ${picked}개 고름`}
           </span>
         </h3>
         {eligible.length === 0 ? (

@@ -18,6 +18,9 @@
 // baseline draft's task, else the newest blueprint's; from=week3 uses the
 // newest blueprint's. Candidate 1 only when neither exists, and always on
 // the plain Week 1 page.
+// ?method=before|harness|pipeline (the course's quest and reward links) opens
+// the plain page's form on that method; from=week3 and from=baseline keep
+// their own.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -73,9 +76,10 @@ interface Entry extends TimeLogInput {
 export default async function TimeLogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; method?: string | string[] }>;
 }) {
-  const { from } = await searchParams;
+  const { from, method } = await searchParams;
+  const methodParam = typeof method === "string" && Object.hasOwn(METHOD_LABELS, method) ? (method as TimeLogInput["method"]) : undefined;
   const fromBaseline = from === "baseline";
   const fromWeek3 = from === "week3";
   const session = await getSession();
@@ -205,7 +209,14 @@ export default async function TimeLogPage({
           returnTo={{ href: "/app/lab/baseline", label: "기준선으로 돌아가기" }}
         />
       ) : (
-        <TimeLogForm userId={user.id} defaultTask={candidateOne} />
+        <TimeLogForm
+          userId={user.id}
+          defaultTask={candidateOne}
+          initialMethod={methodParam}
+          {...(methodParam && methodParam !== "before"
+            ? { methodNote: `미션에서 연 기록이라 ‘${METHOD_LABELS[methodParam]}’ 방식으로 열어 뒀어요. 다르게 했다면 바꿔 주세요.` }
+            : {})}
+        />
       )}
 
       <section className="nb-card px-4 py-4">

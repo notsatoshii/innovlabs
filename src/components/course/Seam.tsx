@@ -7,6 +7,7 @@
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ISeam } from "@/lib/course/types";
+import { SEAM_HINT } from "./Blocks";
 import { NetLine, amountText, useAward, type InteractionProps } from "./context";
 
 export function Seam({ i, onDone }: InteractionProps<ISeam>) {
@@ -75,7 +76,7 @@ export function Seam({ i, onDone }: InteractionProps<ISeam>) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="c-small">막대를 끌어서, 처리가 판단으로 바뀌는 곳에 놓으세요. 틈을 눌러도 돼요.</p>
+      <p className="c-small">{SEAM_HINT}</p>
       <div
         className="c-seam"
         onPointerDown={onDown}

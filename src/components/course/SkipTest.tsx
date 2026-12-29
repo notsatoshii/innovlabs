@@ -24,10 +24,13 @@ import type {
   SortAnswer,
 } from "@/lib/course/types";
 import { neutralLine } from "@/lib/course/score";
+import { mapHref as levelMapHref } from "@/lib/course/levels";
 import { Blocks, interactionsOf } from "./Blocks";
 import { SortDeck } from "./I1Sort";
 import { MediaCard } from "./MediaCard";
-import { SpanDoc, squash, type Segment } from "./SpanDoc";
+import { PastedText } from "./PastedText";
+import { FOLD_CHARS } from "./I2Pick";
+import { Fold, SpanDoc, squash, type Segment } from "./SpanDoc";
 import { useReducedMotion } from "./useReducedMotion";
 
 /** Wall clock, outside render (the clock state is set from timers and handlers only). */
@@ -51,11 +54,14 @@ function clock(s: number): string {
 
 export default function SkipTest({
   test,
+  course,
   level,
   firstMission,
   runningFor = null,
 }: {
   test: MissionContent;
+  /** The level's course (spine0 for Levels 1–3); sent with the result. */
+  course?: MissionContent["course"];
   level: number;
   firstMission: { id: string; title: string } | null;
   /** Seconds the clock has already run (the test was opened before), or null. */
@@ -84,7 +90,7 @@ export default function SkipTest({
     setSendState("sending");
     const seconds = startedAt ? Math.min(9999, Math.round((nowMs() - startedAt) / 1000)) : 0;
     const padded = Array.from({ length: cardCount }, (_, k) => cards[k] ?? "");
-    const body: SkipRequest = { level, cards: padded, pick, spotTaps: taps, seconds };
+    const body: SkipRequest = { ...(course ? { course } : {}), level, cards: padded, pick, spotTaps: taps, seconds };
     try {
       const res = await fetch("/api/course/skip", {
         method: "POST",
@@ -106,7 +112,8 @@ export default function SkipTest({
       // falls through to the retry line
     }
     setSendState("failed");
-  }, [cardCount, cards, level, pick, startedAt, taps]);
+  }, [cardCount, cards, course, level, pick, startedAt, taps]);
+  const mapHref = levelMapHref(level);
 
   const go = useCallback((to: number) => setIndex(to), []);
 
@@ -191,8 +198,8 @@ export default function SkipTest({
       </div>
       <div className="nb-card c-player">
         <div className="c-top">
-          <Link href="/app/course" className="c-back" aria-label="레벨 지도로">
-            ←
+          <Link href={mapHref} className="c-back" aria-label="레벨 지도로">
+            ← 지도
           </Link>
           <div className="c-rail" aria-hidden>
             {screens.map((_, k) => (
@@ -219,23 +226,10 @@ export default function SkipTest({
                 </p>
               )}
               <Blocks blocks={screen.blocks} renderInteraction={renderInteraction} />
-              {inter.length === 0 && (
-                <div className="c-next">
-                  <button
-                    type="button"
-                    className="nb-btn nb-btn-primary c-btn"
-                    onClick={() => {
-                      if (!startedAt) start();
-                      advance();
-                    }}
-                  >
-                    {index === 0 && !startedAt && runningFor !== null ? "이어서 보기" : (screen.next ?? (startedAt ? "다음" : "시작"))}
-                  </button>
-                </div>
-              )}
             </>
           ) : (
             <ResultView
+              mapHref={mapHref}
               result={result}
               sending={sendState === "sending"}
               failed={sendState === "failed"}
@@ -249,6 +243,23 @@ export default function SkipTest({
           )}
         </section>
       </div>
+      {/* The primary button stays in reach at the bottom (the app's tab bar is hidden here). */}
+      {screen && inter.length === 0 && (
+        <div className="c-actionbar">
+          <div className="c-actionbar-in">
+            <button
+              type="button"
+              className="nb-btn nb-btn-primary c-btn"
+              onClick={() => {
+                if (!startedAt) start();
+                advance();
+              }}
+            >
+              {index === 0 && !startedAt && runningFor !== null ? "이어서 보기" : (screen.next ?? (startedAt ? "다음" : "시작"))}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -290,9 +301,11 @@ function TestPick({ i, onPick }: { i: Extract<Interaction, { type: "I2" | "I6" |
         (i as I2).docs.map((d) => (
           <div key={d.v} className="flex flex-col gap-1.5">
             <div className="c-doclab">{d.label}</div>
-            <pre className="c-doc" tabIndex={0}>
-              {d.text}
-            </pre>
+            <Fold long={d.text.length > FOLD_CHARS}>
+              <div className="c-doc" tabIndex={0}>
+                <PastedText text={d.text} />
+              </div>
+            </Fold>
           </div>
         ))}
       <div className="c-opts" role="group">
@@ -350,7 +363,9 @@ function ResultView({
   cardCount,
   seconds,
   firstMission,
+  mapHref,
 }: {
+  mapHref: string;
   result: SkipResult | null;
   sending: boolean;
   failed: boolean;
@@ -365,7 +380,7 @@ function ResultView({
     return (
       <div className="flex flex-col gap-3" role="status">
         <p className="c-p">이 시험은 지금 볼 수 없어요. 미션을 이미 시작했거나 끝낸 경우예요.</p>
-        <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+        <Link href={mapHref} className="nb-btn nb-btn-white c-btn">
           레벨 지도로
         </Link>
       </div>
@@ -415,7 +430,7 @@ function ResultView({
             미션 {firstMission.id.replace(/^M/, "")}로
           </Link>
         )}
-        <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
+        <Link href={mapHref} className="nb-btn nb-btn-white c-btn">
           레벨 지도로
         </Link>
       </div>

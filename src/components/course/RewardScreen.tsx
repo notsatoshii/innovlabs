@@ -3,8 +3,10 @@
 // The 보상 beat the app renders after a mission's last screen, once the
 // server accepted `done`: 모아 cheering, first what the mission saved (with
 // [텍스트로 복사] where the mission has an export; L1 review: saved work
-// before XP), then the XP this visit earned counting up
-// over 0.9 s (review P2-6), the split by part as chips that pop in one by
+// before XP), then the mission's XP counting up over 0.9 s (review P2-6; one
+// number, the mission's total out of its maximum, so a reload mid-mission
+// never shows "+40" beside "100 / 110": review fix pass 2026-11-22), the
+// split by part as chips that pop in one by
 // one, level progress with the bar filling, a burst of clay bits, the badges
 // this mission awards, the coach line, and the way on. After the boss, the
 // level's end card says what comes next (audience review #1). All of it
@@ -12,9 +14,10 @@
 // requestAnimationFrame): the hidden review pane does not run animation
 // frames.
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import type { MissionContent, XpPart } from "@/lib/course/types";
+import { mapHref, type LevelStatus } from "@/lib/course/levels";
 import type { DrillDraft, Round2Card, WorkMapDraft } from "@/lib/courses/types";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import { resolveSlots, type LiveValues, type SlotValues } from "@/lib/course/fill";
@@ -45,6 +48,16 @@ export interface LevelEnd {
   card: Round2Card | null;
   /** The learner asked to be told when the next level opens (course_interest). */
   interested: boolean;
+  /** The next level for this learner (overview.ts); null after Level 12 or when it could not be read. */
+  next?: NextLevel | null;
+}
+
+export interface NextLevel {
+  level: number;
+  /** Its course for this learner; null for Levels 4–10 without a track. */
+  course: string | null;
+  status: LevelStatus;
+  title: string;
 }
 
 /** What the player holds for the saved lines and the export (MissionContent.saved / export). */
@@ -96,9 +109,24 @@ function eunNeun(n: number): string {
  * when it opens (no XP), and until then the Monday action they already hold:
  * candidate #1 the usual way with the timer (the B1 quest), then the
  * 2라운드 카드 on it.
+ * Coordinator pass 2026-11-22: Level 1 now ends on "use the 2라운드 카드 on
+ * your real task this week" (the old-way timing run is gone; the work map's
+ * hours are the 'before' number), and the order of the four pieces is not
+ * graded.
  */
 export function LevelEndCard({ end }: { end: LevelEnd }) {
-  const next = end.level + 1;
+  // Everything above the next level's block is Level 1's own text (its
+  // artifacts and this week's action); later levels say only that they are done.
+  if (end.level !== 1) {
+    return (
+      <section className="c-levelend" aria-labelledby="c-levelend-h">
+        <h2 id="c-levelend-h" className="c-h">
+          레벨 {end.level} 완료
+        </h2>
+        <NextLevelBlock end={end} />
+      </section>
+    );
+  }
   // 을/를 follows the task name itself, not the quote around it.
   const task = end.candidate1 ? (
     <>
@@ -108,59 +136,32 @@ export function LevelEndCard({ end }: { end: LevelEnd }) {
     "후보 1번을"
   );
   const cardText = end.card ? round2CardText(end.card) : null;
+  // What the learner can do this week with what they already hold comes
+  // first; the next level's notice follows (review fix pass 2026-11-22).
   return (
     <section className="c-levelend" aria-labelledby="c-levelend-h">
       <h2 id="c-levelend-h" className="c-h">
-        레벨 {end.level} 완료. 다음은 이렇게 이어져요
+        레벨 {end.level} 완료. 이번 주에 바로 써 볼 수 있어요
       </h2>
       <p className="c-p">
         워크맵, 점수를 매긴 후보, 1라운드와 2라운드 비교표, 2라운드 카드가 남았어요. 워크맵은 언제든 다시 볼 수
         있어요.
       </p>
-      {end.trackName && (
-        <p className="c-p">
-          {end.trackFrom === "staff" ? "강사진이 확인한 트랙은 " : "설문으로 추천된 트랙은 "}
-          <b>{end.trackName}</b>이에요. 레벨 3까지는 모든 트랙이 함께 가고, 그다음부터 트랙별로 나뉘어요.
-        </p>
-      )}
 
       <div className="c-levelnext">
-        <h3 className="c-h3">레벨 {next} · 하네스</h3>
-        <p className="c-p">
-          다음 레벨에서는 {end.candidate1 ? <>후보 1번 &apos;{end.candidate1}&apos;</> : "후보 1번"}에 쓸
-          하네스를 만들어요. 하네스는 새로 온 동료에게 건네는 한 장짜리 작업 안내서 같은 거예요.
-        </p>
-        <p className="c-p">
-          끝나면 내 문서 종류에 맞춘 한 장짜리 하네스 2장과, 고친 것을 규칙으로 되돌려 넣기 시작한 교정
-          기록이 남아요.
-        </p>
-        <p className="c-p">
-          <b>
-            레벨 {next}
-            {eunNeun(next)} 아직 준비 중이에요.
-          </b>{" "}
-          여는 날짜는 아직 정해지지 않았어요. 열리면 이 레벨 지도에 바로 나타나요.
-        </p>
-        <LevelWaitlist course={end.course} level={next} joined={end.interested} />
-      </div>
-
-      <div className="c-levelnext">
-        <h3 className="c-h3">그동안 할 일</h3>
+        <h3 className="c-h3">이번 주에 할 일</h3>
+        <p className="c-p">지금 가진 것만으로 할 수 있어요.</p>
         <ol className="c-steps">
           <li>
-            다음에 {task} 할 때 평소처럼 하면서 시간 기록을 남겨 두세요. 나중에 바뀐 방식과 비교할 &apos;전&apos;
-            숫자가 돼요.
+            이번 주에 {task} 할 때 {cardText ? "2라운드 카드를 꺼내세요" : "네 조각을 다 넣어 보세요"}. 예시, 양식, 재료,
+            지시 네 조각을 넣고, 지어낸 것을 확인하고, 남는 일을 직접 하면 돼요.
           </li>
-          {cardText && (
-            <li>
-              그다음 번에는 2라운드 카드대로 해 보세요. 예시 → 양식 → 재료 → 지시 순서예요.
-            </li>
-          )}
+          <li>
+            시간 기록은 선택이에요. 남길 때는 방식을 &apos;하네스&apos;로 고르세요. &apos;전&apos; 숫자는 워크맵에 적어 둔
+            시간이에요.
+          </li>
         </ol>
         <div className="flex flex-col gap-2.5">
-          <Link href="/app/lab/time-log?method=before" className="nb-btn nb-btn-primary c-btn">
-            시간 기록 열기
-          </Link>
           {cardText && (
             <>
               <div className="c-acts">
@@ -172,12 +173,91 @@ export function LevelEndCard({ end }: { end: LevelEnd }) {
               </details>
             </>
           )}
+          <Link href="/app/lab/time-log?method=harness" className="nb-btn nb-btn-white c-btn">
+            시간 기록 열기
+          </Link>
           <Link href="/app/lab/work-map" className="nb-btn nb-btn-white c-btn">
             내 워크맵 보기
           </Link>
         </div>
       </div>
+
+      <NextLevelBlock end={end}>
+        {end.trackName && (
+          <p className="c-p">
+            {end.trackFrom === "staff" ? "강사진이 확인한 트랙은 " : "설문으로 추천된 트랙은 "}
+            <b>{end.trackName}</b>이에요. 레벨 3까지는 모든 트랙이 함께 가고, 그다음부터 트랙별로 나뉘어요.
+          </p>
+        )}
+        <p className="c-p">
+          다음 레벨에서는 {end.candidate1 ? <>후보 1번 &apos;{end.candidate1}&apos;</> : "후보 1번"}에 쓸
+          하네스를 만들어요. 하네스는 새로 온 동료에게 건네는 한 장짜리 작업 안내서 같은 거예요.
+        </p>
+        <p className="c-p">
+          끝나면 내 문서 종류에 맞춘 한 장짜리 하네스 2장과, 고친 것을 규칙으로 되돌려 넣기 시작한 교정
+          기록이 남아요.
+        </p>
+      </NextLevelBlock>
     </section>
+  );
+}
+
+/**
+ * The next level's block on the end card: open (or already done) links to
+ * it, paid links to its preview with the paid note, 준비 중 keeps the
+ * "tell me when it opens" tap. `children` is what the level says about the
+ * next one (Level 1's harness text). Without overview data (`end.next`
+ * undefined) the next level counts as 준비 중, as before.
+ */
+function NextLevelBlock({ end, children }: { end: LevelEnd; children?: ReactNode }) {
+  if (end.next === null || end.level >= 12) return null;
+  const next = end.next?.level ?? end.level + 1;
+  const status: LevelStatus = end.next?.status ?? "soon";
+  const course = end.next === undefined ? end.course : end.next.course;
+  // Level 2's name is known to Level 1's text before its content exists.
+  const title = end.next?.title || (end.level === 1 ? "하네스" : "");
+  const href = mapHref(next);
+  return (
+    <div className="c-levelnext">
+      <h3 className="c-h3">
+        레벨 {next}
+        {title ? ` · ${title}` : ""}
+      </h3>
+      {children}
+      {status === "soon" && (
+        <>
+          <p className="c-p">
+            <b>
+              레벨 {next}
+              {eunNeun(next)} 아직 준비 중이에요.
+            </b>{" "}
+            여는 날짜는 아직 정해지지 않았어요. 열리면 이 레벨 지도에 바로 나타나요.
+          </p>
+          {course && <LevelWaitlist course={course} level={next} joined={end.interested} />}
+        </>
+      )}
+      {status === "paid" && (
+        <>
+          <p className="c-p">
+            레벨 {next}
+            {eunNeun(next)} 수강 신청을 하신 뒤에 열려요.
+          </p>
+          <Link href={href} className="nb-btn nb-btn-white c-btn">
+            레벨 {next} 미리 보기
+          </Link>
+        </>
+      )}
+      {(status === "open" || status === "locked") && (
+        <Link href={href} className="nb-btn nb-btn-primary c-btn">
+          레벨 {next} 시작하기
+        </Link>
+      )}
+      {status === "done" && (
+        <Link href={href} className="nb-btn nb-btn-white c-btn">
+          레벨 {next} 보기
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -210,6 +290,7 @@ export function RewardScreen({
   levelEnd,
   reduced,
   saved = null,
+  barHoldsNext = false,
 }: {
   mission: MissionContent;
   /** The mission's capped total now. */
@@ -226,6 +307,8 @@ export function RewardScreen({
   reduced: boolean;
   /** The drafts the saved lines and the export read. */
   saved?: SavedSource | null;
+  /** The player's action bar holds the way on (next mission, else the map): not repeated here. */
+  barHoldsNext?: boolean;
 }) {
   const { lines: savedLines, text: exportText } = savedOf(mission, saved);
   const [shown, setShown] = useState(reduced ? earned : 0);
@@ -248,9 +331,16 @@ export function RewardScreen({
     };
   }, [earned, reduced]);
 
-  const value = reduced ? earned : shown;
+  // The big number is the mission's total; this visit's part of it counts up.
+  const value = xp - earned + (reduced ? earned : shown);
   const max = Object.values(mission.caps).reduce((s, n) => s + n, 0);
-  const hasQuest = mission.screens.some((s) => s.blocks.some((b) => b.t === "i" && b.i.type === "I8"));
+  // The mission's quest, if any: its time log opens on the quest's own method.
+  const questMethod =
+    mission.screens
+      .flatMap((s) => s.blocks)
+      .map((b) => (b.t === "i" && b.i.type === "I8" ? b.i.method : null))
+      .find((m) => m !== null) ?? null;
+  const hasQuest = questMethod !== null;
   const pct = level.xpMax > 0 ? Math.min(100, Math.round((level.xp / level.xpMax) * 100)) : 0;
   const badges = mission.badges ?? [];
 
@@ -284,19 +374,18 @@ export function RewardScreen({
           )}
         </section>
       )}
-      <div className="c-big" role="img" aria-label={`이번에 ${earned} XP를 받았어요`}>
-        +<span aria-hidden>{value}</span>
-        <small>{mission.xpLabel ?? "XP"}</small>
+      <div className="c-big" role="img" aria-label={`이 미션에서 ${max} XP 가운데 ${xp} XP를 받았어요`}>
+        <span aria-hidden>{value}</span>
+        <small>
+          / {max} {mission.xpLabel ?? "XP"}
+        </small>
       </div>
-      <p className="c-small text-center">
-        이 미션 {xp} / {max} XP
-      </p>
       <div className="c-split">
         {Object.entries(mission.caps).map(([part, cap], k) => (
           <span key={part} className="c-xchip" style={{ "--k": k } as CSSProperties}>
             <span>{part}</span>
             <b>
-              +{Math.min(parts[part]?.got ?? 0, cap)} / {cap}
+              {Math.min(parts[part]?.got ?? 0, cap)} / {cap}
             </b>
           </span>
         ))}
@@ -317,7 +406,7 @@ export function RewardScreen({
           <i style={{ width: barOn || reduced ? `${pct}%` : 0 }} />
         </div>
         <span className="c-small">
-          {level.xp} / {level.xpMax} XP
+          레벨 전체 {level.xp} / {level.xpMax} XP
         </span>
       </div>
       {badges.map((b) => (
@@ -334,6 +423,11 @@ export function RewardScreen({
             <small>
               {b.sub ?? (newBadges.includes(b.id) ? "배지를 얻었어요" : "이미 받은 배지예요")}
             </small>
+            <small>
+              {b.tool
+                ? "도구 카드예요. 이 미션에서 쓴 도구와 지킬 규칙을 적어 둔 카드로, 레벨 지도에 모여요."
+                : "배지예요. 이 미션에서 결과물을 남겼다는 표시로, 레벨 지도에 모여요."}
+            </small>
           </div>
         </div>
       ))}
@@ -341,18 +435,20 @@ export function RewardScreen({
       {levelEnd && <LevelEndCard end={{ ...levelEnd, card: saved?.drill.card ?? levelEnd.card }} />}
       <div className="flex flex-col gap-2.5">
         {hasQuest && !levelEnd && (
-          <Link href="/app/lab/time-log?method=before" className="nb-btn nb-btn-white c-btn">
+          <Link href={`/app/lab/time-log?method=${questMethod}`} className="nb-btn nb-btn-white c-btn">
             시간 기록 열기
           </Link>
         )}
-        {nextMission && (
+        {nextMission && !barHoldsNext && (
           <Link href={`/app/course/m/${encodeURIComponent(nextMission.id)}`} className="nb-btn nb-btn-primary c-btn">
             다음 미션: {nextMission.title}
           </Link>
         )}
-        <Link href="/app/course" className="nb-btn nb-btn-white c-btn">
-          레벨 지도로
-        </Link>
+        {(nextMission || !barHoldsNext) && (
+          <Link href={mapHref(mission.level)} className="nb-btn nb-btn-white c-btn">
+            레벨 지도로
+          </Link>
+        )}
       </div>
     </div>
   );

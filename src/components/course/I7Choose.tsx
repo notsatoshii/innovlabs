@@ -24,7 +24,9 @@
 // 확인, why each wrong option was not left for the human).
 //
 // An option with `hold` (B1 아직 없어요) shows its feedback and leaves the
-// item open, so the learner can come back and pick again. Options with `if`
+// item open, so the learner can come back and pick again. It never blocks the
+// screen: "지금은 이대로 계속할게요" under the feedback keeps the held value as
+// the choice and frees 다음 (review fix pass 2026-11-22). Options with `if`
 // show only after the named choice (B1: 내 재료로 on a company assistant,
 // 내 메모로 on a personal account).
 
@@ -88,11 +90,16 @@ export function I7Choose({ i: raw, onDone }: InteractionProps<I7>) {
   // A branch choice made before a reload comes back from the browser. Only
   // for a choice that posts nothing: one that pays must be sent again.
   const keptChoice = !answers && !(canPost && i.xp) && !rowPaid ? local.choices[i.id] : undefined;
-  const [sel, setSel] = useState<string[]>(() => (keptChoice ? [keptChoice] : []));
-  const [locked, setLocked] = useState(() => !!keptChoice);
+  // A kept `hold` option was the learner going on without it: the item stays
+  // open for another pick, and the screen is already free to move on.
+  const keptHold = !!keptChoice && i.options.some((o) => o.v === keptChoice && o.hold);
+  const [sel, setSel] = useState<string[]>(() => (keptChoice && !keptHold ? [keptChoice] : []));
+  const [locked, setLocked] = useState(() => !!keptChoice && !keptHold);
   const [paid, setPaid] = useState<number | null>(null);
   const [checked, setChecked] = useState<"ok" | "flipped" | null>(null);
-  const [held, setHeld] = useState<string | null>(null);
+  const [held, setHeld] = useState<string | null>(() => (keptHold && keptChoice ? keptChoice : null));
+  // The held option the learner chose to go on with ("지금은 이대로 계속할게요").
+  const [went, setWent] = useState<string | null>(() => (keptHold && keptChoice ? keptChoice : null));
 
   useEffect(() => {
     if (keptChoice) onDone();
@@ -132,6 +139,19 @@ export function I7Choose({ i: raw, onDone }: InteractionProps<I7>) {
     const next = sel.includes(v) ? sel.filter((x) => x !== v) : [...sel, v];
     setSel(next);
     if (next.length === need) void finish(next);
+  };
+
+  /**
+   * A `hold` option never leaves the learner without a way on: under its
+   * feedback one tap keeps it as the choice (blocks and options with `if` on
+   * it show, like any branch) and frees the screen's 다음. The item stays
+   * open, so the other options can still be picked later.
+   */
+  const goOnHeld = () => {
+    if (!held) return;
+    setWent(held);
+    setLocal((l) => ({ ...l, choices: { ...l.choices, [i.id]: held } }));
+    onDone();
   };
 
   /** The paying row check: the mark is saved first, then the 확인 is posted. */
@@ -213,9 +233,18 @@ export function I7Choose({ i: raw, onDone }: InteractionProps<I7>) {
           {amountText(paid)}
         </div>
       )}
-      {heldLine && (
+      {held && !locked && (
         <div className="c-fb" role="status">
-          <Rich text={heldLine} />
+          {heldLine && <Rich text={heldLine} />}
+          {went === held ? (
+            <p className="c-small mt-2">이대로 계속해요. 준비되면 위에서 다시 골라도 돼요.</p>
+          ) : (
+            <div className="c-acts mt-2">
+              <button type="button" className="c-sbtn is-pri" onClick={goOnHeld}>
+                지금은 이대로 계속할게요
+              </button>
+            </div>
+          )}
         </div>
       )}
       {locked && sel[0] === "candidate2" && (

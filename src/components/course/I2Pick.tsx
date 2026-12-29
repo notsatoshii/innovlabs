@@ -19,9 +19,17 @@
 import { forwardRef, useEffect, useRef, useState } from "react";
 import type { I2Pick as I2 } from "@/lib/course/types";
 import { Rich } from "./Blocks";
-import { NetLine, amountText, useAward, usePlayer, type InteractionProps } from "./context";
+import {
+  NetLine,
+  amountText,
+  useAward,
+  usePlayer,
+  useScreenAction,
+  useSessionDraft,
+  type InteractionProps,
+} from "./context";
 import { PastedText } from "./PastedText";
-import { SpanDoc, squash } from "./SpanDoc";
+import { Fold, SpanDoc, squash } from "./SpanDoc";
 
 export function I2Pick({ i, onDone }: InteractionProps<I2>) {
   const own = i.own === true || (i.docs.length === 2 && i.docs.every((d) => !d.text.trim()));
@@ -72,11 +80,14 @@ function PackPick({ i, onDone }: InteractionProps<I2>) {
       {i.docs.map((d) => (
         <div key={d.v} className="flex flex-col gap-1.5">
           <div className="c-doclab">{d.label}</div>
-          <SpanDoc
-            text={d.text}
-            label={d.label}
-            classOf={(seg) => (picked && d.v === weak.v && marked(seg.text) ? "is-mark" : "")}
-          />
+          {/* A long sample folds to its first lines; after the pick it opens, so the chip marks show. */}
+          <Fold long={d.text.length > FOLD_CHARS} forceOpen={picked !== null}>
+            <SpanDoc
+              text={d.text}
+              label={d.label}
+              classOf={(seg) => (picked && d.v === weak.v && marked(seg.text) ? "is-mark" : "")}
+            />
+          </Fold>
         </div>
       ))}
       <div className="c-opts" role="group">
@@ -98,7 +109,7 @@ function PackPick({ i, onDone }: InteractionProps<I2>) {
       </div>
       {picked && (
         <div className={`c-fb ${picked === i.answer ? "is-ok" : "is-no"}`} role="status">
-          {picked === i.answer ? "맞아요." : <Rich text={i.wrongLine} />}
+          {picked === i.answer ? i.rightLine ? <Rich text={i.rightLine} /> : "맞아요." : <Rich text={i.wrongLine} />}
           {amountText(paid)}
         </div>
       )}
@@ -125,14 +136,24 @@ function PackPick({ i, onDone }: InteractionProps<I2>) {
   );
 }
 
+/** A sample document longer than this folds to its first lines (M1.2 s3, about 400 characters each). */
+export const FOLD_CHARS = 240;
 const MIN_LINES = 4;
 const LINE_MAX = 40;
 
 function OwnPick({ i, onDone }: InteractionProps<I2>) {
   const { local, drill } = usePlayer();
   const { answer, error, retry } = useAward();
-  const [picked, setPicked] = useState<string | null>(null);
-  const [lines, setLines] = useState<Record<string, string>>({});
+  // The pick and the lines written so far stay in this tab until they are saved.
+  const [form, setForm, clearForm] = useSessionDraft<{ picked: string; lines: Record<string, string> }>(i.id, () => ({
+    picked: "",
+    lines: {},
+  }));
+  const picked = form.picked || null;
+  const lines = form.lines;
+  const setPicked = (v: string) => setForm((p) => ({ ...p, picked: v }));
+  const setLines = (fn: (prev: Record<string, string>) => Record<string, string>) =>
+    setForm((p) => ({ ...p, lines: fn(p.lines) }));
   const [saved, setSaved] = useState(false);
   const [paid, setPaid] = useState<number | null>(null);
   const [view, setView] = useState(0);
@@ -186,19 +207,24 @@ function OwnPick({ i, onDone }: InteractionProps<I2>) {
     });
   };
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setSaved(true);
     const differences = Object.entries(lines)
       .filter(([, l]) => l.trim())
       .map(([name, l]) => `${name} - ${l.trim()}`);
     drill.setDraft((d) => ({ ...d, differences }));
+    clearForm();
     onDone();
-    const res = await answer(i.id, picked ?? "", i.xp.part);
-    if (res) setPaid(res.amount);
+    // The award waits in the outbox when the connection is down; the sheet is in the draft either way.
+    void answer(i.id, picked ?? "", i.xp.part).then((res) => {
+      if (res) setPaid(res.amount);
+    });
+    return true;
   };
-
-  // Picking Round 1, or a checklist ticked out of order, fixes the first line.
-  const orderLine = local.slip || (picked !== null && picked === i.docs[0]?.v);
+  useScreenAction(
+    i.id,
+    saved || !picked ? null : { label: "비교 저장", ready: counted >= MIN_LINES, status: `표시한 다른 점 ${counted}개 · 4개부터 저장`, run: save },
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -266,27 +292,12 @@ function OwnPick({ i, onDone }: InteractionProps<I2>) {
               />
             </label>
           ))}
-          <p className="c-small" role="status">
-            표시한 다른 점 {counted}개
-          </p>
-          {!saved ? (
-            <button
-              type="button"
-              className="nb-btn nb-btn-white c-btn"
-              disabled={counted < MIN_LINES}
-              onClick={() => void save()}
-            >
-              비교 저장
-            </button>
-          ) : (
+          {saved && (
             <div className="c-reveal" role="status">
               <div className="c-small mb-1.5">예시 피드백 (고정 문장)</div>
               <div>잘된 점: 두 결과를 비교해서 다른 점을 {counted}개 찾았어요.</div>
               <div>
-                고칠 점:{" "}
-                {orderLine
-                  ? "순서를 보세요. 예시 → 양식 → 재료 → 지시. 2라운드를 그 순서로 한 번 더 해 보면 달라져요."
-                  : "재료에 없는 숫자나 계획이 있으면 지우거나 [확인 필요]로 바꾸세요."}
+                고칠 점: 재료에 없는 숫자나 계획이 있으면 지우거나 [확인 필요]로 바꾸세요.
               </div>
               <div>확인할 것: 표의 숫자를 재료 원문과 한 줄씩 맞춰 보세요.</div>
               {paid ? <div className="c-okline mt-1.5">비교표를 저장했어요.{amountText(paid)}</div> : null}
@@ -322,6 +333,10 @@ function OwnPick({ i, onDone }: InteractionProps<I2>) {
 function RoundToggle({ docs, view, onView }: { docs: I2["docs"]; view: number; onView: (k: number) => void }) {
   return (
     <div className="c-toggle" role="group" aria-label="볼 결과">
+      {/* Says what this pair does: the pick buttons below carry the same two names. */}
+      <span className="c-toggle-lab" aria-hidden>
+        보기
+      </span>
       {docs.map((d, k) => (
         <button key={d.v} type="button" className={view === k ? "is-on" : ""} aria-pressed={view === k} onClick={() => onView(k)}>
           {d.label}

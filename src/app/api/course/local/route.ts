@@ -4,9 +4,11 @@
 // What is kept, and nothing else: the assistant outputs pasted in an I11
 // round (B1), the picks of I7s without a right answer (B1's account and
 // material choice, M1.5's gut pick), and the slip flag of an ordered
-// checklist. checkLocalPatch() checks every key against the stored mission;
-// anything else is refused whole (422 with the refused keys). Each field
-// sent replaces the stored one key by key; "" removes a round.
+// checklist. checkLocalPatch() checks every key against the stored mission:
+// a malformed value is refused whole (422 with the refused keys); a key the
+// mission no longer has (an old row sent back after a content change) is
+// dropped, never stored. Each field sent replaces the stored one key by key;
+// "" removes a round.
 //
 // The row is readable by its owner only (no staff policy) and written here
 // with the service role after requireLearner(). A locked mission and a skip
@@ -38,6 +40,11 @@ export async function POST(req: Request) {
 
   const checked = checkLocalPatch(playable.mission, read.body);
   if (!checked.ok) return bad("validation", 422, checked.problems);
+  const { patch } = checked;
+  // Only stale keys were sent: nothing to store.
+  if (patch.rounds === undefined && patch.choices === undefined && patch.slip === undefined) {
+    return ok({ updatedAt: new Date().toISOString() });
+  }
 
   const admin = supabaseAdmin();
   if (!admin) return bad("not_configured", 503);
@@ -53,7 +60,7 @@ export async function POST(req: Request) {
     return bad("read_failed", 500);
   }
 
-  const merged = mergeLocal((row as Pick<CourseLocalRow, "rounds" | "choices" | "slip"> | null) ?? null, checked.patch);
+  const merged = mergeLocal((row as Pick<CourseLocalRow, "rounds" | "choices" | "slip"> | null) ?? null, patch);
   const updatedAt = new Date().toISOString();
   const { error } = await admin
     .from("course_local")

@@ -715,7 +715,8 @@ const amt = (a: Award | string) => (typeof a === "string" ? a : a.amount);
   check("workMapText: tab rows and the totals", text.includes("보고·문서\t주간보고 쓰기\t3\t처리") && text.includes("처리 3.5시간 · 판단 4시간"), text);
   const card = { instruction: "예시와 똑같이 써 주세요.", exampleAt: "", templateAt: "공유 폴더", path: "pack" as const };
   const ct = round2CardText(card);
-  check("round2CardText: pack path reads '다음 주 내 재료로', the order is fixed", ct.includes("잘된 예시가 있는 곳: 다음 주 내 재료로") && ct.includes("양식이 있는 곳: 공유 폴더") && ct.includes("1 잘된 예시 → 2 양식"), ct);
+  // The pieces are unordered since the 2026-11-22 review fix pass ("순서는 상관없어요").
+  check("round2CardText: pack path reads '다음 주 내 재료로', the pieces are unordered", ct.includes("잘된 예시가 있는 곳: 다음 주 내 재료로") && ct.includes("양식이 있는 곳: 공유 폴더") && ct.includes("(순서는 상관없어요)"), ct);
   check("round2CardLines: an empty place on the own path is '–'", round2CardLines({ ...card, path: "own" })[2].value === "–");
   check("candidateScoresLine: names, sums and '–'", candidateScoresLine(two) === "1번 '주간보고 쓰기' 13점 · 2번 '회의록 정리하기' 15점 · 3번 –", candidateScoresLine(two));
   const drill = { version: 1 as const, task: "주간보고 쓰기", differences: ["구조 - 같아요", "", "말투"], invention: "전환율 12%", leftForHuman: "맨 위 고르기", card };
@@ -763,7 +764,8 @@ const amt = (a: Award | string) => (typeof a === "string" ? a : a.amount);
   const e = validateMission(bad);
   const errs = e.ok ? "" : e.errors.join("\n");
   check("bad: p_rows with xp", /from "p_rows" takes no answer and no xp/.test(errs), errs);
-  check("bad: bar share out of 0–1 and a dotted key", /must be a number 0–1/.test(errs) && /guess\.key/.test(errs), errs);
+  // A dotted key is allowed since the review fix pass (it may name an I7 id: "s1.guess").
+  check("bad: bar share out of 0–1; a dotted key is allowed", /must be a number 0–1/.test(errs) && !/guess\.key/.test(errs), errs);
   check("bad: shuffle and firstLine need ordered", /only an ordered checklist is shuffled/.test(errs) && /only an ordered checklist has a firstLine/.test(errs), errs);
 
   const dat = forBrowser(m, { q8Short: false, track: "DAT" });
@@ -849,16 +851,21 @@ const amt = (a: Award | string) => (typeof a === "string" ? a : a.amount);
   } as unknown as MissionContent;
   const okP = checkLocalPatch(lm, { rounds: { "1": "1라운드 결과" }, choices: { "s1.acc": "company", "s1.gut": "r12" }, slip: true });
   check("local: a round, two branch picks and the slip are accepted", okP.ok && okP.patch.rounds?.["1"] === "1라운드 결과" && okP.patch.slip === true, okP);
+  // Code review 2026-11-22: a key the mission no longer has is dropped, not refused.
   const p2 = checkLocalPatch(lm, { rounds: { "2": "없는 라운드" } });
-  check("local: a round the mission has no I11 for is refused", !p2.ok && p2.problems.includes("rounds.2"), p2);
+  check("local: a round the mission has no I11 for is dropped", p2.ok && p2.dropped.includes("rounds.2") && !p2.patch.rounds?.["2"], p2);
   const p3 = checkLocalPatch(lm, { choices: { "s1.quiz": "a", "s1.acc": "later", "nope": "x" } });
   check(
-    "local: an answered I7, a hold option and an unknown id are refused",
-    !p3.ok && ["choices.s1.quiz", "choices.s1.acc", "choices.nope"].every((k) => p3.problems.includes(k)),
+    "local: an answered I7 and an unknown id are dropped; a hold option is kept (the learner went on with it)",
+    p3.ok &&
+      ["choices.s1.quiz", "choices.nope"].every((k) => p3.dropped.includes(k)) &&
+      JSON.stringify(p3.patch.choices) === JSON.stringify({ "s1.acc": "later" }),
     p3,
   );
   const p4 = checkLocalPatch(lm, { choices: { "s1.acc": "other" } });
-  check("local: a value that is not one of the options is refused", !p4.ok && p4.problems.includes("choices.s1.acc"), p4);
+  check("local: a value that is not one of the options is dropped", p4.ok && p4.dropped.includes("choices.s1.acc") && !p4.patch.choices?.["s1.acc"], p4);
+  const p4b = checkLocalPatch(lm, { choices: { "s1.acc": 5 } });
+  check("local: a choice that is not a string is refused", !p4b.ok && p4b.problems.includes("choices.s1.acc"), p4b);
   const p5 = checkLocalPatch(lm, { rounds: { "1": "가".repeat(ROUND_MAX_CHARS + 1) } });
   check("local: a round over the cap is refused", !p5.ok, p5);
   const p6 = checkLocalPatch(lm, { missionId: "B9" });
@@ -866,7 +873,15 @@ const amt = (a: Award | string) => (typeof a === "string" ? a : a.amount);
   const noOrder = JSON.parse(JSON.stringify(lm)) as MissionContent;
   noOrder.screens[0].blocks = noOrder.screens[0].blocks.filter((b) => !(b.t === "i" && b.i.type === "I10"));
   const p7 = checkLocalPatch(noOrder, { slip: true });
-  check("local: slip without an ordered checklist is refused", !p7.ok && p7.problems.includes("slip"), p7);
+  check("local: a stale slip (no ordered checklist) is dropped, not refused", p7.ok && p7.dropped.includes("slip") && p7.patch.slip === undefined, p7);
+  const p7b = checkLocalPatch(noOrder, { rounds: { "1": "결과" }, choices: { "s1.acc": "company" }, slip: true });
+  check(
+    "local: an old row's slip never blocks the rest of the save",
+    p7b.ok && p7b.patch.rounds?.["1"] === "결과" && p7b.patch.choices?.["s1.acc"] === "company" && p7b.patch.slip === undefined,
+    p7b,
+  );
+  const p7c = checkLocalPatch(lm, { slip: "yes" });
+  check("local: a slip that is not a boolean is refused", !p7c.ok && p7c.problems.includes("slip"), p7c);
   const p8 = checkLocalPatch(lm, { rounds: { "1": "가" }, extra: 1 });
   check("local: unknown body fields are not stored", p8.ok && !("extra" in p8.patch), p8);
   const merged = mergeLocal({ rounds: { "1": "옛 결과" }, choices: { "s1.acc": "company" }, slip: true }, { rounds: { "1": "" }, choices: { "s1.gut": "r2" } });

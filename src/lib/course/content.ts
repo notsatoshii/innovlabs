@@ -30,8 +30,32 @@ function toMission(row: ContentRow): MissionContent | null {
   return d as MissionContent;
 }
 
+// Development only: COURSE_CONTENT_PREVIEW_DIR points at a content folder
+// (<dir>/<course>/L<level>/<id>.json, the seed script's layout) and the
+// loaders read the files instead of the table, so unreleased content can be
+// played locally without writing over the rows the live site reads. Ignored
+// in a production build.
+const previewDir = process.env.NODE_ENV !== "production" ? process.env.COURSE_CONTENT_PREVIEW_DIR : undefined;
+
+const previewMissions = cache(async (): Promise<MissionContent[]> => {
+  if (!previewDir) return [];
+  const { readdir, readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const out: MissionContent[] = [];
+  for (const course of await readdir(previewDir)) {
+    for (const level of await readdir(join(previewDir, course))) {
+      const dir = join(previewDir, course, level);
+      for (const file of (await readdir(dir)).filter((f) => f.endsWith(".json"))) {
+        out.push(JSON.parse(await readFile(join(dir, file), "utf8")) as MissionContent);
+      }
+    }
+  }
+  return out.sort((a, b) => a.ord - b.ord);
+});
+
 /** One mission by id, or null when it does not exist (or the read failed). */
 export const getMission = cache(async (id: string): Promise<MissionContent | null> => {
+  if (previewDir) return (await previewMissions()).find((m) => m.id === id) ?? null;
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from("course_content")
@@ -47,6 +71,7 @@ export const getMission = cache(async (id: string): Promise<MissionContent | nul
 
 /** Every mission of a course level in ord order, the skip test included (filter with onPath). */
 export const getLevelMissions = cache(async (course: string, level: number): Promise<MissionContent[]> => {
+  if (previewDir) return (await previewMissions()).filter((m) => m.course === course && m.level === level);
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from("course_content")

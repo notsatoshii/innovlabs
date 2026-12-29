@@ -8,10 +8,10 @@ import { Fragment } from "react";
 
 type Part = { kind: "text"; text: string } | { kind: "table"; rows: string[][] };
 
-const ROW_RE = /^\s*\|.*\|\s*$/;
-const RULE_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+export const ROW_RE = /^\s*\|.*\|\s*$/;
+export const RULE_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
-function cells(line: string): string[] {
+export function cells(line: string): string[] {
   return line
     .trim()
     .replace(/^\|/, "")

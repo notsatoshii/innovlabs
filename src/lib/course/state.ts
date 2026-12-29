@@ -5,11 +5,16 @@
 //
 // Status of a mission on the path: done when done_at is set; open when every
 // mission it requires is done (default: the previous one by ord; the first
-// one requires nothing); locked otherwise. The skip test is never on the path.
+// one requires nothing); locked otherwise. The first mission of a level above
+// 1 also waits for the level its course's chain names (levels.ts gateRule:
+// boss done or skip test passed; overview.ts levelGateFor), and so does that
+// level's skip test. The skip test is never on the path.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getLevelMissions, onPath, skipTestOf } from "./content";
+import { missionStatus } from "./levels";
+import { levelGateFor } from "./overview";
 import { SKIP_TEST_SECONDS, cappedTotals } from "./score";
 import type { CourseProgressRow, CourseXpRow, LevelState, MissionContent, MissionState } from "./types";
 
@@ -47,13 +52,28 @@ export function requirementsOf(mission: MissionContent, path: MissionContent[]):
   return before.length > 0 ? [before[0].id] : [];
 }
 
+/** No mission of its level comes before it on the path. */
+function isFirstOnPath(mission: MissionContent, path: MissionContent[]): boolean {
+  return !path.some((m) => m.ord < mission.ord);
+}
+
+/**
+ * `levelGate`: whether the level it waits for is done, for a level the
+ * cross-level gate applies to (overview.ts levelGateFor), else null. It locks
+ * the level's first mission until then (levels.ts missionStatus).
+ */
 export function statusOf(
   mission: MissionContent,
   path: MissionContent[],
   progress: ReadonlyMap<string, ProgressLite>,
+  levelGate: boolean | null = null,
 ): MissionStatus {
-  if (progress.get(mission.id)?.done_at) return "done";
-  return requirementsOf(mission, path).every((id) => !!progress.get(id)?.done_at) ? "open" : "locked";
+  return missionStatus({
+    done: !!progress.get(mission.id)?.done_at,
+    requiresDone: requirementsOf(mission, path).every((id) => !!progress.get(id)?.done_at),
+    first: isFirstOnPath(mission, path),
+    levelGate,
+  });
 }
 
 async function readProgress(client: SupabaseClient, userId: string, ids: string[]): Promise<Map<string, ProgressLite>> {
@@ -86,7 +106,12 @@ export async function readXpRows(
 
 export interface MissionAccess {
   status: MissionStatus;
-  /** When the mission opened: the latest done_at of what it requires (null when it requires nothing). */
+  /**
+   * When the mission opened: the latest done_at of what it requires and, for
+   * the first mission of a gated level, of the level it waits for (when that
+   * level was done: boss done_at or the skip pass). Null when it requires
+   * nothing and no gate applies (Level 1's first mission).
+   */
   openedAt: string | null;
   progress: ProgressLite | null;
 }
@@ -104,17 +129,23 @@ export async function getMissionAccess(
   const level = await getLevelMissions(mission.course, mission.level);
   const path = onPath(level);
 
+  // The cross-level gate (only the first mission and the skip test of a
+  // level above 1 need it; Level 1 reads nothing more).
+  const gated = mission.kind === "skip_test" || isFirstOnPath(mission, path);
+  const gate = gated ? await levelGateFor(db, userId, mission.course, mission.level) : null;
+
   if (mission.kind === "skip_test") {
     const progress = await readProgress(db, userId, [mission.id, ...path.map((m) => m.id)]);
     const own = progress.get(mission.id) ?? null;
     const anyDone = path.some((m) => !!progress.get(m.id)?.done_at);
-    return { status: own?.result ? "done" : anyDone ? "locked" : "open", openedAt: null, progress: own };
+    const shut = anyDone || (gate !== null && !gate.doneAt);
+    return { status: own?.result ? "done" : shut ? "locked" : "open", openedAt: null, progress: own };
   }
 
   const requires = requirementsOf(mission, path);
   const progress = await readProgress(db, userId, [mission.id, ...requires]);
-  const status = statusOf(mission, path, progress);
-  let openedAt: string | null = null;
+  const status = statusOf(mission, path, progress, gate ? !!gate.doneAt : null);
+  let openedAt: string | null = gate?.doneAt ?? null;
   for (const id of requires) {
     const at = progress.get(id)?.done_at;
     if (at && (!openedAt || at > openedAt)) openedAt = at;
@@ -138,7 +169,7 @@ export async function getLevelState(
   const external = path.flatMap((m) => requirementsOf(m, path)).filter((id) => !path.some((m) => m.id === id));
   const ids = [...new Set([...path.map((m) => m.id), ...external, ...(skip ? [skip.id] : [])])];
 
-  const [progress, xpRows, badgeRows] = await Promise.all([
+  const [progress, xpRows, badgeRows, gate] = await Promise.all([
     readProgress(db, userId, ids),
     readXpRows(
       db,
@@ -146,7 +177,9 @@ export async function getLevelState(
       path.map((m) => m.id),
     ),
     db.from("course_badge").select("badge_id").eq("user_id", userId),
+    levelGateFor(db, userId, course, level),
   ]);
+  const levelGate = gate ? !!gate.doneAt : null;
   if (badgeRows.error) throw new Error(`course_badge read failed: ${badgeRows.error.message}`);
   const earned = new Set(((badgeRows.data ?? []) as { badge_id: string }[]).map((r) => r.badge_id));
 
@@ -161,7 +194,7 @@ export async function getLevelState(
       title: m.title,
       minutes: m.minutes,
       boss: m.boss === true,
-      status: statusOf(m, path, progress),
+      status: statusOf(m, path, progress, levelGate),
       screen: p?.screen ?? 0,
       xp: totals.total,
       xpMax: totals.max,
@@ -191,6 +224,9 @@ export async function getLevelState(
     xpMax: missions.reduce((s, m) => s + m.xpMax, 0),
     missions,
     badges,
-    skipTest: { available: !!skip && !anyDone && skipResult === null && !skipRow?.result, result: skipResult },
+    skipTest: {
+      available: !!skip && !anyDone && skipResult === null && !skipRow?.result && levelGate !== false,
+      result: skipResult,
+    },
   };
 }

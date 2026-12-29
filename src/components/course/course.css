@@ -157,7 +157,10 @@
     font-size: 13px;
     color: var(--course-muted);
   }
-  .c-net button {
+  .c-net button,
+  .c-net a {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
     font-weight: 700;
     text-decoration: underline;
@@ -190,14 +193,18 @@
     padding: 8px 10px 8px 4px;
     border-bottom: 1px solid var(--course-line);
   }
+  /* The way back to the level map, named (the app's tab bar is hidden inside a mission). */
   .c-back {
     flex: none;
     display: grid;
     place-items: center;
-    width: 44px;
+    min-width: 44px;
     height: 44px;
+    padding: 0 8px;
     border-radius: 12px;
-    font-size: 20px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
     color: var(--course-ink);
   }
   .c-rail {
@@ -262,12 +269,60 @@
   .c-screen:focus {
     outline: none;
   }
-  .c-next {
-    margin-top: auto;
+  /* One interaction on a screen (the action bar scrolls to it by data-iid). */
+  .c-iwrap {
+    min-width: 0;
+    scroll-margin: 96px 0 140px;
+  }
+  .c-iwrap [data-c-anchor] {
+    scroll-margin: 96px 0 140px;
+  }
+
+  /* --- The action bar ------------------------------------------------------
+     The mission's primary button, fixed to the bottom of the screen where the
+     app's tab bar sits elsewhere (review fix pass 2026-11-22). It clears the
+     home indicator, and steps aside while the keyboard is open (.is-kb, set
+     from the visual viewport) so it never covers a field being typed in. */
+  .c-actionbar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    border-top: 1px solid var(--course-line);
+    background: color-mix(in srgb, var(--course-paper) 94%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  }
+  .c-actionbar.is-kb {
+    display: none;
+  }
+  /* The page's bottom padding is sized for the tab bar; the action bar can be
+     taller (a status line over the button), so the last lines of a screen
+     stay above it (code review 2026-11-22). */
+  .c-root:has(> .c-actionbar) {
+    padding-bottom: 3rem;
+  }
+  .c-actionbar-in {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding-top: 6px;
+    gap: 6px;
+    width: 100%;
+    max-width: 32rem;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .c-actionbar-status {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--course-ink);
+  }
+  .c-actionbar .nb-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    box-shadow: var(--course-lip-soft-pressed);
   }
   .c-btn {
     display: block;
@@ -526,17 +581,59 @@
     width: 100%;
     border-radius: var(--course-radius-sm);
   }
+  /* Media that is not produced yet: the alt text as a short card, and the
+     text version as a card of its own (folded under its label when the alt
+     card is shown). Meant to look finished, not like a missing demo. */
+  .c-mediacard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: var(--course-radius-sm);
+    background: var(--course-proc-soft);
+    font-size: 15.5px;
+    line-height: 1.6;
+  }
+  .c-mediacard p {
+    margin: 0;
+  }
+  .c-mediacard-k {
+    align-self: flex-start;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--course-paper);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--course-proc);
+  }
   .c-fallback {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    border-left: 3px solid var(--course-proc);
-    padding: 2px 0 2px 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--course-line);
+    border-radius: var(--course-radius-sm);
+    background: var(--course-paper);
+  }
+  details.c-fallback {
+    display: block;
+    padding: 4px 14px;
+  }
+  details.c-fallback[open] {
+    padding-bottom: 12px;
   }
   .c-fallback .c-lab {
     font-size: 12px;
-    letter-spacing: 0.08em;
+    font-weight: 700;
     color: var(--course-muted);
+  }
+  .c-fallback-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .c-fallback-body .c-p {
+    font-size: 15px;
   }
 
   /* --- Documents and tappable spans ------------------------------------- */
@@ -544,10 +641,12 @@
     font-family: var(--course-display);
     font-size: 17px;
   }
+  /* Documents grow with their text: a box that scrolls inside the page
+     scroll traps the finger on a phone (review fix pass 2026-11-22). Only a
+     wide table scrolls, sideways, in its own wrapper. */
   .c-doc {
     margin: 0;
-    max-height: 280px;
-    overflow: auto;
+    overflow-x: auto;
     white-space: pre-wrap;
     font-family: inherit;
     font-size: 14px;
@@ -937,13 +1036,6 @@
     border-color: var(--course-bad);
     opacity: 0.7;
   }
-  .c-sticky {
-    position: sticky;
-    bottom: calc(5.5rem + env(safe-area-inset-bottom));
-    z-index: 2;
-    box-shadow: var(--course-shadow);
-    background: var(--course-paper);
-  }
 
   /* --- Checklist (I10) --------------------------------------------------- */
   .c-ticks {
@@ -963,6 +1055,9 @@
   }
   .c-tick.is-on {
     border-color: var(--course-good);
+  }
+  .c-tick.is-slip {
+    border-color: var(--course-bad);
   }
   .c-tick .c-tb {
     flex: 1;
@@ -1447,6 +1542,92 @@
     font-size: 14px;
   }
 
+  /* The way between levels: a row of twelve chips that scrolls inside itself. */
+  .c-lvstrip {
+    display: flex;
+    gap: 8px;
+    /* 6 px all round so the focus outline (3 px + 2 px offset) is not clipped. */
+    margin: 0 -6px;
+    padding: 6px 6px 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    list-style: none;
+  }
+  .c-lvchip {
+    flex: none;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 92px;
+    min-height: 64px;
+    padding: 8px 10px;
+    border-radius: var(--course-radius-sm);
+    background: var(--course-glass);
+    border: 1px solid var(--course-line);
+    color: var(--course-ink);
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .c-lvchip b {
+    font-family: var(--course-display);
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .c-lvchip .c-lvname {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--course-muted);
+  }
+  .c-lvchip .c-lvstate {
+    font-weight: 800;
+    color: var(--course-muted);
+  }
+  .c-lvchip.is-open .c-lvstate {
+    color: var(--course-accent);
+  }
+  .c-lvchip.is-done .c-lvstate {
+    color: var(--course-good);
+  }
+  .c-lvchip.is-paid .c-lvstate {
+    color: var(--course-judge);
+  }
+  .c-lvchip.is-soon,
+  .c-lvchip.is-locked {
+    background: var(--course-soft);
+  }
+  .c-lvchip.is-current {
+    border: 2px solid var(--course-ink);
+    box-shadow: var(--course-lip-soft);
+  }
+  .c-lvchip:focus-visible {
+    outline: 3px solid var(--course-focus);
+    outline-offset: 2px;
+  }
+
+  /* A level that does not play yet: locked, paid or 준비 중. */
+  .c-lvgate {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--course-radius);
+    background: var(--course-glass);
+    border: 1.5px dashed var(--course-line-strong);
+  }
+  .c-lvgate-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--course-display);
+    font-weight: 400;
+    font-size: 20px;
+  }
+
   /* The end before done was accepted: a screen whose step is not recorded. */
   .c-missing {
     display: flex;
@@ -1545,6 +1726,16 @@
     color: var(--course-paper);
     font-weight: 700;
   }
+  .c-toggle-lab {
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--course-muted);
+    border-right: 1.5px solid var(--course-line-strong);
+  }
 
   /* --- B1 비교 on a phone (c4-09-1): one round at a time, tables as tables -- */
   .c-compare {
@@ -1589,6 +1780,31 @@
   .c-ptable th {
     background: var(--course-soft);
     font-weight: 700;
+  }
+  .c-doc .c-tablewrap {
+    margin: 6px 0;
+    white-space: normal;
+  }
+  .c-ptable tr[role="button"] {
+    cursor: pointer;
+  }
+  /* A long sample document by its first lines, with 더 보기. */
+  .c-fold {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .c-fold > .c-sbtn {
+    align-self: flex-start;
+  }
+  .c-fold:not(.is-open) .c-doc {
+    max-height: 9.5em;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 60%, transparent);
+    mask-image: linear-gradient(#000 60%, transparent);
+  }
+  .c-bigbadge small + small {
+    margin-top: 2px;
   }
   .c-peek {
     display: flex;
