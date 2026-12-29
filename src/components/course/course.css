@@ -1778,7 +1778,7 @@
     vertical-align: top;
     /* Fits the phone: words stay whole, a long address breaks, and only a
        table of many columns still scrolls sideways. */
-    min-width: 4.4em;
+    min-width: 2.8em;
     white-space: normal;
     word-break: keep-all;
     overflow-wrap: break-word;
@@ -2147,7 +2147,7 @@
   }
   .c-vpage > div {
     display: grid;
-    grid-template-columns: 74px 1fr;
+    grid-template-columns: 88px 1fr;
     font-size: 14px;
     line-height: 1.55;
   }
@@ -2155,7 +2155,7 @@
     border-top: 1px solid var(--course-line);
   }
   .c-vpage dt {
-    padding: 9px 10px;
+    padding: 9px 8px;
     font-weight: 700;
     background: var(--course-xp-soft);
   }
