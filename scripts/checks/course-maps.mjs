@@ -29,15 +29,20 @@ await Promise.all(TRACKS.map(async (track) => {
     const up = await admin.from("user_profile").update(track === "hagwon" ? { path: "hagwon", track: null } : { track }).eq("user_id", id).select("user_id");
     if (up.error || up.data.length !== 1) throw new Error(`${track}: ${up.error?.message ?? "no profile"}`);
     const line = [];
+    let slowest = 0;
     for (let n = 1; n <= 12; n++) {
       await page.goto(`${BASE}/app/course?level=${n}`, { waitUntil: "load", timeout: 30000 });
+      // Seen by a person, not only present in the streamed HTML behind the loading boxes.
+      const t0 = Date.now();
+      const seen = await page.locator(".c-node").first().waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false);
+      slowest = Math.max(slowest, Date.now() - t0);
       const r = await page.evaluate(() => ({ t: document.querySelector("h1")?.textContent, n: document.querySelectorAll(".c-node").length, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
-      const ok = r.t?.includes(`레벨 ${n}`) && r.n >= 5 && !r.wide;
+      const ok = seen && r.t?.includes(`레벨 ${n}`) && r.n >= 5 && !r.wide;
       if (!ok) bad++;
       line.push(`${ok ? "" : "BAD "}${n}:${r.n}${ok ? "" : ` ${r.t}`}`);
       if (process.argv[2] && n === 4) await page.screenshot({ path: join(process.argv[2], `map-${track}.png`), fullPage: true });
     }
-    console.log(track, line.join(" "));
+    console.log(track, line.join(" "), `(longest loading screen ${slowest} ms)`);
   } catch (e) { bad++; console.log("BAD", track, String(e).split("\n")[0]); } finally { await ctx.close(); s("cleanup"); }
 }));
 console.log(bad ? `${bad} problem(s)` : "all maps full");
