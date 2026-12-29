@@ -169,7 +169,7 @@ const email = `phase1a-learner+${tag}@innovlabs.test`;
 let userId;
 for (let p = 1; p <= 20 && !userId; p++) userId = (await admin.auth.admin.listUsers({ page: p, perPage: 200 })).data.users.find((u) => u.email === email)?.id;
 if (process.env.GRANT) {
-  // On a site that reads the table, the paid levels need a grant; it goes with the account at the end.
+  // On a site that reads the table, the paid levels need a grant; it is removed at the end.
   const { error } = await admin.from("course_entitlement").insert({ user_id: userId, courses: ["*"], source: "grant", note: "play check", granted_by: "scripts/checks/course-play.mjs" });
   if (error) throw new Error(error.message);
 }
@@ -208,6 +208,7 @@ try {
   }
 } finally {
   await ctx.close();
+  if (process.env.GRANT) await admin.from("course_entitlement").delete().eq("user_id", userId).eq("note", "play check");
   session("cleanup");
 }
 console.log(`${played} missions played to the end, ${problems} problem(s)`);
