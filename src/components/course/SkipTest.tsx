@@ -24,7 +24,7 @@ import type {
   SortAnswer,
 } from "@/lib/course/types";
 import { neutralLine } from "@/lib/course/score";
-import { mapHref as levelMapHref } from "@/lib/course/levels";
+import { missionNo, mapHref as levelMapHref } from "@/lib/course/levels";
 import { Blocks, interactionsOf } from "./Blocks";
 import { SortDeck } from "./I1Sort";
 import { MediaCard } from "./MediaCard";
@@ -427,7 +427,7 @@ function ResultView({
       <div className="flex flex-col gap-2.5">
         {firstMission && (
           <Link href={`/app/course/m/${encodeURIComponent(firstMission.id)}`} className="nb-btn nb-btn-primary c-btn">
-            미션 {firstMission.id.replace(/^M/, "")}로
+            미션 {missionNo(firstMission.id)}로
           </Link>
         )}
         <Link href={mapHref} className="nb-btn nb-btn-white c-btn">

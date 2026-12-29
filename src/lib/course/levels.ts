@@ -159,3 +159,6 @@ export function mapHref(level: number): string {
 export function isPlayable(status: LevelStatus): boolean {
   return status === "open" || status === "done";
 }
+
+/** The number a learner sees: "M4.1DOC" → "4.1" (track missions carry their track's code). */
+export const missionNo = (id: string): string => id.replace(/^M/, "").replace(/[A-Z]+$/, "");

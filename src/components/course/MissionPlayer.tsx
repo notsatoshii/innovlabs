@@ -32,7 +32,7 @@ import { useRouter } from "next/navigation";
 import type { Block, MissionContent, ProgressResponse, XpPart } from "@/lib/course/types";
 import type { DrillDraft, WorkMapDraft } from "@/lib/courses/types";
 import { liveSlots, resolveSlots, visibleBlocks, type LiveValues } from "@/lib/course/fill";
-import { mapHref } from "@/lib/course/levels";
+import { mapHref, missionNo } from "@/lib/course/levels";
 import { useDraft } from "@/components/lab/useDraft";
 import type { EditorCategory } from "@/components/lab/work-map/types";
 import { Blocks, interactionsOf, packsOf, withoutEchoes } from "./Blocks";
@@ -352,6 +352,9 @@ export default function MissionPlayer(props: MissionPlayerProps) {
     setFinish({ state: "sending" });
     await workMap.settle();
     await drill.settle();
+    // The last answer may still be on its way (a quick tap on a slow line):
+    // finishing before it lands was refused as "a step is missing".
+    await chain.current;
     await flush();
     const localStored = await saveLocal();
     // `done` goes with the last screen's index (the route refuses any other).
@@ -569,7 +572,7 @@ export default function MissionPlayer(props: MissionPlayerProps) {
       <div className="c-root">
         <div className="flex items-baseline justify-between gap-2 text-[13px] text-[var(--course-muted)]">
           <b className="c-display text-[16px] text-[var(--course-ink)]">
-            {mission.boss ? "" : `미션 ${mission.id.replace(/^M/, "")} `}
+            {mission.boss ? "" : `미션 ${missionNo(mission.id)} `}
             {mission.title}
           </b>
           <span className="shrink-0">

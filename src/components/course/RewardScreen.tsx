@@ -190,12 +190,10 @@ export function LevelEndCard({ end }: { end: LevelEnd }) {
           </p>
         )}
         <p className="c-p">
-          다음 레벨에서는 {end.candidate1 ? <>후보 1번 &apos;{end.candidate1}&apos;</> : "후보 1번"}에 쓸
-          하네스를 만들어요. 하네스는 새로 온 동료에게 건네는 한 장짜리 작업 안내서 같은 거예요.
+          다음 레벨에서는 하네스를 만들어요. 하네스는 어시스턴트가 일을 시작하기 전에 늘 먼저 읽는 내 메모 한 장이에요.
         </p>
         <p className="c-p">
-          끝나면 내 문서 종류에 맞춘 한 장짜리 하네스 2장과, 고친 것을 규칙으로 되돌려 넣기 시작한 교정
-          기록이 남아요.
+          끝나면 내 하네스 한 장과, 두 번 고친 것을 규칙으로 적어 두는 습관이 남아요.
         </p>
       </NextLevelBlock>
     </section>

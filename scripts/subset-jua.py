@@ -17,7 +17,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'site/node_modules/@fontsource/jua/files/jua-korean-400-normal.woff2')
-SOURCES = ['site/src/**/*.json', 'site/src/**/*.astro', 'src/**/*.tsx', 'src/**/*.ts', 'content/**/*.json']
+# The missions live in the workspace, not in this repo: name their folder too.
+COURSE = os.environ.get('COURSE_CONTENT_DIR') or os.path.expanduser('~/claude-workspace/curriculum/online/content')
+SOURCES = [os.path.join(COURSE, '**/*.json'), 'site/src/**/*.json', 'site/src/**/*.astro', 'src/**/*.tsx', 'src/**/*.ts', 'content/**/*.json']
 
 chars = set()
 for pattern in SOURCES:

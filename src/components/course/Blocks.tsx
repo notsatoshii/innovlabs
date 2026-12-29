@@ -7,6 +7,7 @@ import { COACH_NAME, withCoachName } from "@/lib/course/coach";
 import type { Block, ToolCard } from "@/lib/course/types";
 import { PastedText, ROW_RE } from "./PastedText";
 import { PJBar } from "./PJBar";
+import { Viz } from "./Viz";
 
 /** The seam's own instruction line (Seam prints it; a content block saying the same is dropped). */
 export const SEAM_HINT = "막대를 끌어서, 처리가 판단으로 바뀌는 곳에 놓으세요. 틈을 눌러도 돼요.";
@@ -116,6 +117,8 @@ export function Blocks({
             );
           case "bar":
             return <PJBar key={index} guess={block.guess} />;
+          case "viz":
+            return <Viz key={index} block={block} />;
           case "tool":
             return <ToolCardView key={index} card={block} />;
           case "fallback":

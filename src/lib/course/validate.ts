@@ -676,6 +676,59 @@ function checkBlock(w: Walk, b: Obj, p: string, inFallback: boolean): void {
         c.str(b, "text", p, { max: 8000 });
         c.str(b, "packId", p, { optional: true, max: 60 });
         return;
+      case "viz": {
+        c.keys(b, ["t", "kind", "title", "caption", "rows", "items", "lines", "before", "after", "when", "if"], p);
+        c.str(b, "title", p, { optional: true, max: 40 });
+        c.str(b, "caption", p, { optional: true, max: 160 });
+        const kind = c.oneOf(b, "kind", ["bars", "steps", "chat", "compare", "page"] as const, p);
+        const list = (key: string, min: number, max: number, keys: string[], each: (o: Obj, q: string) => void) =>
+          c.arr(b, key, p, { min, max })?.forEach((o, n) => {
+            const q = `${p}.${key}[${n}]`;
+            if (!isObj(o)) return c.err(q, "must be an object");
+            c.keys(o, keys, q);
+            each(o, q);
+          });
+        const only: Record<string, string[]> = { bars: ["rows"], steps: ["items"], chat: ["lines"], compare: ["before", "after"], page: ["rows"] };
+        for (const key of ["rows", "items", "lines", "before", "after"]) {
+          if (kind && b[key] !== undefined && !only[kind].includes(key)) c.err(`${p}.${key}`, `is not for kind "${kind}"`);
+        }
+        if (kind === "bars") {
+          list("rows", 2, 5, ["label", "value", "shown", "tone"], (o, q) => {
+            c.str(o, "label", q, { max: 30 });
+            c.num(o, "value", q, { min: 0, max: 100000 });
+            c.str(o, "shown", q, { max: 16 });
+            c.oneOf(o, "tone", ["p", "j", "plain", "good"] as const, q, true);
+          });
+        } else if (kind === "steps") {
+          list("items", 2, 7, ["label", "sub", "who"], (o, q) => {
+            c.str(o, "label", q, { max: 30 });
+            c.str(o, "sub", q, { optional: true, max: 70 });
+            c.oneOf(o, "who", ["me", "ai"] as const, q, true);
+          });
+        } else if (kind === "chat") {
+          list("lines", 2, 6, ["from", "text"], (o, q) => {
+            c.oneOf(o, "from", ["me", "ai"] as const, q);
+            c.str(o, "text", q, { max: 160 });
+          });
+        } else if (kind === "compare") {
+          for (const key of ["before", "after"]) {
+            const side = c.obj(b, key, p);
+            if (!side) continue;
+            const q = `${p}.${key}`;
+            c.keys(side, ["label", "lines"], q);
+            c.str(side, "label", q, { max: 24 });
+            c.strArr(side, "lines", q, { min: 1, max: 5 })?.forEach((line, n) => {
+              if (line.length > 70) c.err(`${q}.lines[${n}]`, "longer than 70 chars");
+            });
+          }
+        } else if (kind === "page") {
+          list("rows", 2, 7, ["k", "v"], (o, q) => {
+            c.str(o, "k", q, { max: 14 });
+            c.str(o, "v", q, { max: 110 });
+          });
+        }
+        return;
+      }
       case "tool": {
         // A dated tool card (rulebook §3.6): the only place a product name may appear (checkCopy).
         c.keys(b, ["t", "name", "asof", "rule", "lines", "picksLabel", "picks", "dont", "when", "if"], p);

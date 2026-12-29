@@ -7,6 +7,7 @@
 // Motion (CSS only, off under reduced motion): nodes pop in 60 ms apart, the
 // next mission's dot pulses, the boss dot wobbles, the coach bubble pops in.
 
+import { missionNo } from "@/lib/course/levels";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { LevelState, MissionState } from "@/lib/course/types";
@@ -31,7 +32,7 @@ export function LockIcon() {
 
 /** "M1.1" → "1.1"; the boss dot says 보스 (review P0-3). */
 function shortNo(m: MissionState): string {
-  return m.boss ? "보스" : m.id.replace(/^M/, "");
+  return m.boss ? "보스" : missionNo(m.id);
 }
 
 function MissionNode({ m, next, order }: { m: MissionState; next: boolean; order: number }) {

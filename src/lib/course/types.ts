@@ -128,9 +128,29 @@ export type Block = (
   | { t: "reveal"; label: string; text: string } // tap to show (a recall prompt's answer)
   | { t: "coach"; text: string } // a line in the coach's voice (speech bubble)
   | { t: "bar"; guess?: BarGuess } // the learner's 처리 / 판단 hours as one bar (M1.4 합계)
+  | VizBlock // a small teaching picture drawn from data (bars, steps, chat, compare, page)
   | ({ t: "tool" } & ToolCard) // a dated tool card (rulebook §3.6; product names only here)
   | { t: "i"; i: Interaction }
 ) & { when?: BlockWhen; if?: ChoiceIf };
+
+/**
+ * A teaching picture. Short labels: it is read at a glance on a phone.
+ * bars: amounts side by side (`shown` is the printed value, e.g. "3시간").
+ * steps: a flow top to bottom; `who` marks whose step it is.
+ * chat: a few bubbles of a talk with the assistant. compare: before / after.
+ * page: a filled-in one-page card (하네스, 스킬, 요청서) as name and content rows.
+ */
+export type VizBlock = { t: "viz"; title?: string; caption?: string } & (
+  | { kind: "bars"; rows: { label: string; value: number; shown: string; tone?: "p" | "j" | "plain" | "good" }[] }
+  | { kind: "steps"; items: { label: string; sub?: string; who?: "me" | "ai" }[] }
+  | { kind: "chat"; lines: { from: "me" | "ai"; text: string }[] }
+  | { kind: "compare"; before: VizSide; after: VizSide }
+  | { kind: "page"; rows: { k: string; v: string }[] }
+);
+export interface VizSide {
+  label: string;
+  lines: string[];
+}
 
 /**
  * A dated tool card (rulebook §3.6, practical-results-map §4.2): the course

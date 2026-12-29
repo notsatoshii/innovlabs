@@ -156,7 +156,9 @@ export function SpanDoc({
                 const tap = onTap && seg.text.trim() ? { role: "button", tabIndex: 0, onClick: () => onTap(seg), onKeyDown: (e: KeyboardEvent) => onKey(e, seg) } : {};
                 return (
                   <tr key={r} className={cls} {...tap}>
-                    {texts.map((cell, c) => (n === 0 ? <th key={c}>{cell}</th> : <td key={c}>{cell}</td>))}
+                    {texts.map((cell, c) =>
+                      n === 0 ? <th key={c}>{cell}</th> : <td key={c} className={/\S{17}/.test(cell) ? "is-long" : undefined}>{cell}</td>,
+                    )}
                   </tr>
                 );
               })}
