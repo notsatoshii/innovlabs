@@ -10,6 +10,7 @@
 //     the address (a typo is the most common reason).
 
 import { useEffect, useRef, useState } from "react";
+import { detectInApp } from "./inapp";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   CODE_MAX,
@@ -20,9 +21,13 @@ import {
 
 export function sendFailureText(failure: EmailSendFailure, formal: boolean): string {
   if (failure === "busy") {
+    // Google sign-in is refused inside KakaoTalk, NAVER and similar webviews.
+    const google = detectInApp(navigator.userAgent)
+      ? "크롬이나 사파리에서 열어 구글로 계속하시거나"
+      : "구글로 계속하시거나";
     return formal
-      ? "지금은 메일을 더 보낼 수 없습니다. 구글로 계속하시거나 1시간 뒤에 다시 시도해 주세요."
-      : "지금은 메일을 더 보낼 수 없어요. 구글로 계속하시거나 1시간 뒤에 다시 시도해 주세요.";
+      ? `지금은 메일을 더 보낼 수 없습니다. ${google} 1시간 뒤에 다시 시도해 주세요.`
+      : `지금은 메일을 더 보낼 수 없어요. ${google} 1시간 뒤에 다시 시도해 주세요.`;
   }
   return formal
     ? "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."
@@ -36,6 +41,7 @@ export default function EmailCodeStep({
   resend,
   onSignedIn,
   onChangeEmail,
+  onBusy,
 }: {
   email: string;
   /** 합니다체 (학원 path) instead of 해요체. */
@@ -44,10 +50,13 @@ export default function EmailCodeStep({
   resend: () => Promise<EmailSendFailure | null>;
   onSignedIn: () => Promise<void>;
   onChangeEmail: () => void;
+  /** Another way in, shown when the sending limit is reached. */
+  onBusy?: React.ReactNode;
 }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [limited, setLimited] = useState(false);
   const [wait, setWait] = useState(RESEND_SECONDS);
   const t = (casual: string, polite: string) => (formal ? polite : casual);
 
@@ -113,28 +122,36 @@ export default function EmailCodeStep({
     setMessage(null);
     const failure = await resend();
     setBusy(false);
-    if (failure && failure !== "too_soon") {
+    setLimited(failure === "busy");
+    if (failure === "too_soon") {
+      // The last email is still good, and so is a code typed from it.
+      setWait(RESEND_SECONDS);
+      setMessage({
+        error: false,
+        text: t("조금 전에 보낸 메일을 확인해 주세요.", "조금 전에 보내드린 메일을 확인해 주세요."),
+      });
+      return;
+    }
+    if (failure) {
       setMessage({ error: true, text: sendFailureText(failure, formal) });
       return;
     }
     setCode("");
     setWait(RESEND_SECONDS);
-    if (!failure) {
-      setMessage({
-        error: false,
-        text: t(
-          "새 메일을 보냈어요. 가장 최근 메일을 열어 주세요.",
-          "새 메일을 보냈습니다. 가장 최근 메일을 열어 주세요.",
-        ),
-      });
-    }
+    setMessage({
+      error: false,
+      text: t(
+        "새 메일을 보냈어요. 가장 최근 메일을 열어 주세요.",
+        "새 메일을 보냈습니다. 가장 최근 메일을 열어 주세요.",
+      ),
+    });
   };
 
   return (
     <>
       <p className="mb-3 text-[15px] leading-relaxed text-gray-700">
         <strong className="break-all">{email.trim()}</strong>
-        {t("로 메일을 보냈어요.", "로 메일을 보냈습니다.")}{" "}
+        {t(" 주소로 메일을 보냈어요.", " 주소로 메일을 보냈습니다.")}{" "}
         {t(
           "메일 안의 링크를 누르시면 바로 이어져요.",
           "메일 안의 링크를 누르시면 바로 이어집니다.",
@@ -142,8 +159,8 @@ export default function EmailCodeStep({
       </p>
       <p className="mb-6 text-sm leading-relaxed text-gray-500">
         {t(
-          "몇 분이 지나도 없으면 스팸함도 확인해 주세요.",
-          "몇 분이 지나도 없으면 스팸함도 확인해 주십시오.",
+          "제목이 영어로 되어 있을 수 있어요. 몇 분이 지나도 없으면 스팸함도 확인해 주세요.",
+          "제목이 영어로 되어 있을 수 있습니다. 몇 분이 지나도 없으면 스팸함도 확인해 주세요.",
         )}
       </p>
       {message && (
@@ -154,6 +171,7 @@ export default function EmailCodeStep({
           {message.text}
         </p>
       )}
+      {limited && onBusy}
       <form
         onSubmit={(e) => {
           e.preventDefault();

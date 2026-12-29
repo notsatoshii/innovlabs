@@ -2,6 +2,7 @@
 // then continue to `next` (login flow) or the registration details step.
 
 import { NextResponse } from "next/server";
+import { safeNextPath } from "@/lib/auth/next";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const DEFAULT_NEXT = "/register?step=details";
@@ -20,28 +21,11 @@ function publicOrigin(request: Request): string {
   return `${proto}://${host}`;
 }
 
-/**
- * Accept `next` only as a same-origin relative path: must start with a single
- * "/" (so no "//evil.com" or "/\evil.com"), and must resolve to our origin.
- */
-function safeNext(raw: string | null, origin: string): string | null {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) {
-    return null;
-  }
-  try {
-    const resolved = new URL(raw, origin);
-    if (resolved.origin !== origin) return null;
-    return resolved.pathname + resolved.search + resolved.hash;
-  } catch {
-    return null;
-  }
-}
-
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const origin = publicOrigin(request);
-  const next = safeNext(url.searchParams.get("next"), origin);
+  const next = safeNextPath(url.searchParams.get("next"));
 
   if (code) {
     const supabase = await supabaseServer();

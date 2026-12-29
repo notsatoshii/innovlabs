@@ -26,6 +26,7 @@ import {
 } from "@/lib/survey/types";
 import { Row, SectionTitle, formatDate } from "@/components/profile/display";
 import OnePagerView, { isOnePager } from "@/components/report/OnePagerView";
+import OnlineCourseCard from "@/components/courses/OnlineCourseCard";
 import WaitlistCta from "@/components/report/WaitlistCta";
 import OnePagerLoader from "@/components/education/OnePagerLoader";
 import CollapsibleReport from "@/components/education/CollapsibleReport";
@@ -126,6 +127,9 @@ export default async function EducationPage() {
   return (
     <main className="flex w-full flex-col gap-5">
       <h1 className="sr-only">나의 AI 교육</h1>
+
+      {/* 0. Until the first Work Map exists, the next step is Level 1. */}
+      {!workMap && <OnlineCourseCard />}
 
       {/* 1. 학습 데이터: what to open this week comes first */}
       <section className="nb-card px-5 py-5">

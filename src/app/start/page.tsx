@@ -15,10 +15,11 @@ export const metadata: Metadata = { title: "진단 시작" };
 
 export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const session = await getSession().catch(() => null);
-  if (session && !session.profile && (await searchParams).reason === "no_profile") {
-    // Signed in, diagnosis finished, last step missing: continue there.
+  if (session && !session.profile && (await searchParams).new !== "1") {
+    // Signed in, diagnosis finished, last step missing: continue there. The
+    // registration page links back here with ?new=1 for a fresh diagnosis.
     const handoff = surveyHandoffOf(session.user.user_metadata);
-    if (handoff) redirect(`/register?step=details&${handoffQuery(handoff)}`);
+    if (handoff) redirect(`/register?step=details&from=account&${handoffQuery(handoff)}`);
   }
   if (!session?.profile) return <StartFork />;
 

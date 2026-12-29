@@ -2,6 +2,7 @@
 // Mirrors the data-model rules: survey_response is write-once, events are append-only.
 
 import type { ProfileEvent, SurveyResponse, TrackId } from "./types";
+import { readDraft, removeDraft, writeDraft } from "./draft-store";
 import { backupConsent, loadBackup, loadConsentBackup, mirrorResponseToBackup } from "./backup";
 
 export const DRAFT_KEY = "survey_draft_v1_1";
@@ -21,25 +22,9 @@ export interface SurveyDraft {
   orgCode: string | null;
 }
 
-export function loadDraft(): SurveyDraft | null {
-  if (!isBrowser()) return null;
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as SurveyDraft) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveDraft(draft: SurveyDraft): void {
-  if (!isBrowser()) return;
-  sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-}
-
-export function clearDraft(): void {
-  if (!isBrowser()) return;
-  sessionStorage.removeItem(DRAFT_KEY);
-}
+export const loadDraft = () => readDraft<SurveyDraft>(DRAFT_KEY);
+export const saveDraft = (draft: SurveyDraft) => writeDraft(DRAFT_KEY, draft);
+export const clearDraft = () => removeDraft(DRAFT_KEY);
 
 // --- Response (immutable once written — spec rule 2) ---
 

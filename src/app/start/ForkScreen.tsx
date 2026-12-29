@@ -18,7 +18,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { ClayCorners, ClayRow } from "@/components/ClayRow";
 import { Suspense, useEffect, useState } from "react";
-import { appendEvent, loadEvents } from "@/lib/survey/storage";
+import { appendEvent, loadDraft, loadEvents } from "@/lib/survey/storage";
+import { loadHagwonDraft } from "@/components/hagwon/survey/draft";
 import { logEventRemote } from "@/lib/survey/remote";
 import { forgetLocalSurvey, peekLocalResponse } from "@/lib/survey/reset";
 import type { Path, SurveyResponse } from "@/lib/survey/types";
@@ -65,11 +66,23 @@ function ForkScreen() {
   const noProfile = searchParams.get("reason") === "no_profile";
   // A finished survey this browser still holds (this tab or the 24 h copy).
   const [previous, setPrevious] = useState<SurveyResponse | null>(null);
+  // Where a survey left half-way in this browser continues (24 h, draft-store.ts).
+  const [unfinished, setUnfinished] = useState<string | null>(null);
 
   // Browser storage is client-only; reading it in a mount effect is intentional.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    setPrevious(peekLocalResponse());
+    const finished = peekLocalResponse();
+    setPrevious(finished);
+    if (finished) return;
+    // An unfinished one: back to the same survey, with the same entry link.
+    const draft = loadDraft();
+    if (draft && draft.step > 0) {
+      const qs = new URLSearchParams();
+      if (draft.orgCode) qs.set("org", draft.orgCode);
+      if (draft.q5Variant) qs.set("q5", draft.q5Variant);
+      setUnfinished(qs.size > 0 ? `/survey?${qs}` : "/survey");
+    } else if ((loadHagwonDraft()?.step ?? 0) > 0) setUnfinished("/hagwon");
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -77,7 +90,7 @@ function ForkScreen() {
     // A new survey on a browser that still holds a finished one: someone
     // else is starting. Forget the old copy first, so the event log below
     // and the survey both start empty.
-    if (previous) forgetLocalSurvey();
+    if (previous || unfinished) forgetLocalSurvey();
     // Also to profile_event: the spec's demand data has to outlive the tab
     // (review P1-12). Once per door per tab session, so stepping back to the
     // fork and tapping the same door again is not counted twice. Not
@@ -132,6 +145,26 @@ function ForkScreen() {
             className="nb-btn nb-btn-white mt-3 min-h-11 w-full px-4 text-[15px]"
           >
             결과 이어서 보기
+          </button>
+        </section>
+      )}
+      {unfinished && (
+        <section
+          aria-labelledby="unfinished-survey"
+          className="nb-card mb-6 bg-[var(--nb-yellow)] px-4 py-4"
+        >
+          <h2 id="unfinished-survey" className="text-[15px] font-extrabold">
+            답하시던 진단이 남아 있어요
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-gray-800">
+            멈춘 질문부터 이어서 하실 수 있어요. 새로 진단하시려면 아래에서 골라 주세요.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(unfinished)}
+            className="nb-btn nb-btn-white mt-3 min-h-11 w-full px-4 text-[15px]"
+          >
+            이어서 하기
           </button>
         </section>
       )}

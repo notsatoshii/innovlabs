@@ -15,24 +15,22 @@
 
 import { clearBackup, loadBackup } from "./backup";
 import {
+  clearDraft,
   CONSENT_KEY,
-  DRAFT_KEY,
   EVENTS_KEY,
   RESPONSE_ID_KEY,
   RESPONSE_KEY,
   TRACK_KEY,
 } from "./storage";
-import { HAGWON_DRAFT_KEY } from "@/components/hagwon/survey/draft";
+import { clearHagwonDraft } from "@/components/hagwon/survey/draft";
 import type { SurveyResponse } from "./types";
 
 const SESSION_KEYS = [
-  DRAFT_KEY,
   RESPONSE_KEY,
   EVENTS_KEY,
   TRACK_KEY,
   RESPONSE_ID_KEY,
   CONSENT_KEY,
-  HAGWON_DRAFT_KEY,
 ];
 
 /** Forget this browser's survey state (both paths). Never throws. */
@@ -42,6 +40,8 @@ export function forgetLocalSurvey(): void {
   } catch {
     // storage blocked: nothing was stored either
   }
+  clearDraft();
+  clearHagwonDraft();
   clearBackup();
 }
 

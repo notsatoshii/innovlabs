@@ -13,6 +13,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import type { OnePager } from "@/lib/onepager/generate";
 import { parseOnePagerResponse } from "@/lib/onepager/types";
 import OnePagerView from "@/components/report/OnePagerView";
+import OnlineCourseCard from "@/components/courses/OnlineCourseCard";
 import WaitlistCta from "@/components/report/WaitlistCta";
 import GeneratingScreen from "@/components/report/GeneratingScreen";
 import ReportError from "@/components/report/ReportError";
@@ -124,6 +125,9 @@ function ReportFlow() {
   return (
     <main className="animate-fade-slide-in mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pb-16 pt-10">
       <OnePagerView trackName={trackName} onePager={onePager} />
+      <div className="mb-4">
+        <OnlineCourseCard />
+      </div>
       <WaitlistCta trackName={trackName} />
       {/* /report sits outside the /app layout, so there is no tab bar here:
           this is the way on into the app (review P1-24). */}

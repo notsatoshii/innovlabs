@@ -55,9 +55,11 @@ import {
   mirrorResponseToBackup,
   parseHandoff,
   saveHandoff,
+  surveyHandoffOf,
   type Handoff,
   type TrackVia,
 } from "@/lib/survey/backup";
+import { forgetLocalSurvey } from "@/lib/survey/reset";
 import { useFlowHistory } from "@/lib/flow/history";
 import EmailCodeStep, { sendFailureText } from "./_lib/EmailCodeStep";
 import { useInApp } from "./_lib/inapp";
@@ -118,19 +120,33 @@ function toTrackChoice(t: { track: TrackId | null; trackVia: TrackVia | null }):
 }
 
 /**
- * Find the survey for this registration, in order: this tab's response; a
- * hand-off link (?rid=…); the hand-off this tab arrived with; the 24-hour
- * copy from an earlier tab; a stored hand-off. null = no survey: blocked.
+ * Find the survey for this registration, in order: a hand-off link (?rid=…)
+ * naming ANOTHER diagnosis than the one held here; this tab's response; the
+ * link; the hand-off this tab arrived with; the 24-hour copy from an earlier
+ * tab; a stored hand-off. null = no survey: blocked.
+ *
+ * The link wins over a different local copy because it was mailed for that
+ * diagnosis: on a shared PC the copy may be the previous person's, and it
+ * would be registered, consent included, under this person's account. The
+ * account's own pointer (?from=account) is older than what was just answered
+ * here, so it never replaces a local response.
  */
 function resolveSource(params: URLSearchParams): { source: Source; hagwon: boolean } | null {
-  const local = loadResponse();
+  const fromLink = parseHandoff(params);
+  let local = loadResponse();
+  if (local && fromLink && params.get("from") !== "account" && loadResponseId() !== fromLink.responseId) {
+    forgetLocalSurvey();
+    local = null;
+  }
   if (local) {
     mirrorResponseToBackup(local, { responseId: loadResponseId(), ...localTrack(local) });
     return { source: { kind: "local" }, hagwon: local.path === "hagwon" };
   }
 
-  const fromLink = parseHandoff(params);
   if (fromLink) {
+    // Another diagnosis handed over earlier must not lend its consent to this one.
+    const earlier = loadSessionHandoff() ?? loadStoredHandoff();
+    if (earlier && earlier.responseId !== fromLink.responseId) forgetLocalSurvey();
     saveHandoff(fromLink);
     return { source: { kind: "handoff", handoff: fromLink }, hagwon: fromLink.path === "hagwon" };
   }
@@ -175,6 +191,7 @@ function RegisterFlow() {
   const [fieldErrors, setFieldErrors] = useState<IdentityErrors>({});
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [mailLimited, setMailLimited] = useState(false);
   const [source, setSource] = useState<Source | null>(null);
   // KakaoTalk, NAVER, Instagram, ... webview, or null in a real browser.
   const inApp = useInApp();
@@ -252,8 +269,7 @@ function RegisterFlow() {
   // in this tab, nor a copy, nor a hand-off id) → back to the survey (gate
   // after survey).
   /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    const resolved = resolveSource(new URLSearchParams(params.toString()));
+  const enter = (resolved: ReturnType<typeof resolveSource>) => {
     if (!resolved) {
       // No response yet: a 원장 who left the 학원 survey mid-way still has its
       // draft, which decides which survey the blocked screen points back to.
@@ -284,6 +300,20 @@ function RegisterFlow() {
       );
     }
     setStep("consent");
+  };
+  useEffect(() => {
+    const resolved = resolveSource(new URLSearchParams(params.toString()));
+    if (resolved) {
+      enter(resolved);
+      return;
+    }
+    // Nothing in this browser. The account may still know its diagnosis.
+    (async () => {
+      const { data } = await supabaseBrowser().auth.getUser();
+      const handoff = surveyHandoffOf(data.user?.user_metadata);
+      if (handoff) saveHandoff(handoff);
+      enter(handoff ? { source: { kind: "handoff", handoff }, hagwon: handoff.path === "hagwon" } : null);
+    })().catch(() => enter(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -386,6 +416,41 @@ function RegisterFlow() {
       data: query ? { [ACCOUNT_HANDOFF_KEY]: query } : undefined,
     });
   };
+
+  const kakaoEnabled = process.env.NEXT_PUBLIC_AUTH_KAKAO === "1";
+  const oauth = async (provider: "kakao" | "google") => {
+    setBusy(true);
+    setErrorMsg(null);
+    const { error } = await supabaseBrowser().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) {
+      setBusy(false);
+      setErrorMsg(
+        t(
+          "로그인 창을 열지 못했어요. 다시 시도해 주세요.",
+          "로그인 창을 열지 못했습니다. 다시 시도해 주세요.",
+        ),
+      );
+    }
+    // On success the browser navigates away.
+  };
+  // Shown right where the email could not be sent.
+  const otherWay = inApp ? (
+    <div className="mb-6">
+      <ExternalBrowser inApp={inApp} getUrl={handoffUrl} purpose="register" formal={isHagwon} />
+    </div>
+  ) : (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => oauth("google")}
+      className="nb-btn nb-btn-white mb-6 w-full py-3.5 text-[15px]"
+    >
+      구글로 계속하기
+    </button>
+  );
 
   if (step === null) return null;
 
@@ -500,6 +565,21 @@ function RegisterFlow() {
           />
           <span>과정 소식·혜택 안내 수신에 동의합니다. (선택)</span>
         </label>
+        {source?.kind === "handoff" && (
+          <p className="mb-4 text-center text-sm leading-relaxed text-gray-600">
+            {t("앞서 마치신 진단에 이어서 등록해요.", "앞서 마치신 진단에 이어서 등록합니다.")}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                forgetLocalSurvey();
+                router.push("/start?new=1");
+              }}
+              className="font-bold underline underline-offset-4"
+            >
+              처음부터 다시 하기
+            </button>
+          </p>
+        )}
         <PrimaryButton
           disabled={!privacyAgreed}
           onClick={async () => {
@@ -522,26 +602,6 @@ function RegisterFlow() {
 
   // --- method: Kakao / Google / email ---
   if (step === "method") {
-    const kakaoEnabled = process.env.NEXT_PUBLIC_AUTH_KAKAO === "1";
-    const oauth = async (provider: "kakao" | "google") => {
-      setBusy(true);
-      setErrorMsg(null);
-      const { error } = await supabaseBrowser().auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
-      });
-      if (error) {
-        setBusy(false);
-        setErrorMsg(
-          t(
-            "로그인 창을 열지 못했어요. 다시 시도해 주세요.",
-            "로그인 창을 열지 못했습니다. 다시 시도해 주세요.",
-          ),
-        );
-      }
-      // On success the browser navigates away.
-    };
-
     // In-app browser: Google would end on an error page there, so the email
     // code is the main button, Kakao (when live) works inside KakaoTalk, and
     // the way out to a real browser sits underneath.
@@ -550,8 +610,8 @@ function RegisterFlow() {
         <Shell title={t("거의 다 왔어요!", "거의 다 왔습니다")} eyebrow="등록">
           <p className="nb-flat mb-6 bg-[var(--nb-yellow)] px-4 py-3 text-sm leading-relaxed">
             {t(
-              `${inApp.label} 안에서는 구글 로그인이 열리지 않아, 이메일로 받는 인증 코드로 등록하시는 게 가장 빨라요.`,
-              `${inApp.label} 안에서는 구글 로그인이 열리지 않아, 이메일로 받는 인증 코드로 등록하시는 편이 가장 빠릅니다.`,
+              `${inApp.label} 안에서는 구글 로그인이 열리지 않아, 이메일로 등록하시는 게 가장 빨라요.`,
+              `${inApp.label} 안에서는 구글 로그인이 열리지 않아, 이메일로 등록하시는 편이 가장 빠릅니다.`,
             )}
           </p>
           {errorMsg && <ErrorLine msg={errorMsg} />}
@@ -564,7 +624,7 @@ function RegisterFlow() {
                 setStep("email");
               }}
             >
-              이메일 인증 코드로 계속하기
+              이메일로 계속하기
             </PrimaryButton>
             {kakaoEnabled && (
               <button
@@ -642,6 +702,7 @@ function RegisterFlow() {
       setErrorMsg(null);
       const failure = await sendEmail();
       setBusy(false);
+      setMailLimited(failure === "busy");
       // too_soon: an email went out within the last minute; it is still good.
       if (failure && failure !== "too_soon") {
         setErrorMsg(sendFailureText(failure, isHagwon));
@@ -656,6 +717,7 @@ function RegisterFlow() {
           {t("입력하신 주소로 인증 메일을 보내드려요.", "입력하신 주소로 인증 메일을 보내드립니다.")}
         </p>
         {errorMsg && <ErrorLine msg={errorMsg} />}
+        {errorMsg && mailLimited && otherWay}
         <input
           type="email"
           inputMode="email"
@@ -667,7 +729,7 @@ function RegisterFlow() {
         />
         <div className="mt-6 flex flex-col gap-2">
           <PrimaryButton disabled={!emailValid || busy} onClick={sendCode}>
-            {busy ? "발송 중…" : "인증 코드 받기"}
+            {busy ? "발송 중…" : "인증 메일 받기"}
           </PrimaryButton>
           <button
             type="button"
@@ -693,6 +755,7 @@ function RegisterFlow() {
           submitLabel="확인"
           resend={sendEmail}
           onSignedIn={enterDetails}
+          onBusy={otherWay}
           onChangeEmail={() => {
             setErrorMsg(null);
             if (!flowHistory.back("email")) setStep("email");

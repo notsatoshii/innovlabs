@@ -38,6 +38,7 @@ function LoginFlow() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [mailLimited, setMailLimited] = useState(false);
   const [unknownUser, setUnknownUser] = useState(false);
   // KakaoTalk, NAVER, Instagram, ... webview, or null in a real browser.
   const inApp = useInApp();
@@ -71,12 +72,28 @@ function LoginFlow() {
     // On success the browser navigates away.
   };
 
+  // Shown right where the email could not be sent.
+  const otherWay = inApp ? (
+    <div className="mb-6">
+      <ExternalBrowser inApp={inApp} getUrl={async () => `${window.location.origin}/login`} purpose="login" />
+    </div>
+  ) : (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => oauth("google")}
+      className="nb-btn nb-btn-white mb-6 w-full py-3.5 text-[15px]"
+    >
+      구글로 계속하기
+    </button>
+  );
+
   // --- method, inside an in-app browser: email code first ---
   if (step === "method" && inApp) {
     return (
       <Shell title="다시 오셨네요" eyebrow="로그인">
         <p className="nb-flat mb-6 bg-[var(--nb-yellow)] px-4 py-3 text-sm leading-relaxed">
-          {inApp.label} 안에서는 구글 로그인이 열리지 않아, 이메일로 받는 인증 코드로 로그인하시는 게 가장 빨라요.
+          {inApp.label} 안에서는 구글 로그인이 열리지 않아, 이메일로 로그인하시는 게 가장 빨라요.
         </p>
         {errorMsg && <ErrorLine msg={errorMsg} />}
         <div className="flex flex-col gap-3">
@@ -87,7 +104,7 @@ function LoginFlow() {
               setStep("email");
             }}
           >
-            이메일 인증 코드로 로그인하기
+            이메일로 로그인하기
           </PrimaryButton>
           {KAKAO_LIVE && (
             <button
@@ -168,7 +185,7 @@ function LoginFlow() {
             }}
             className="w-full py-2.5 text-sm text-gray-500"
           >
-            이메일 코드로 로그인하기
+            이메일로 로그인하기
           </button>
         </div>
       </Shell>
@@ -183,6 +200,7 @@ function LoginFlow() {
       setUnknownUser(false);
       const failure = await sendSignInEmail({ email, createUser: false, next: AFTER_LOGIN });
       setBusy(false);
+      setMailLimited(failure === "busy");
       if (failure === "unknown_user") {
         setUnknownUser(true);
         return;
@@ -200,6 +218,7 @@ function LoginFlow() {
           등록하신 이메일 주소로 로그인 메일을 보내드려요.
         </p>
         {errorMsg && <ErrorLine msg={errorMsg} />}
+        {errorMsg && mailLimited && otherWay}
         {unknownUser && (
           <div className="nb-flat mb-5 bg-[var(--nb-yellow)] px-4 py-3 text-sm leading-relaxed">
             <p className="mb-1 font-bold">이 이메일로 등록된 계정이 없어요.</p>
@@ -225,7 +244,7 @@ function LoginFlow() {
         />
         <div className="mt-6 flex flex-col gap-2">
           <PrimaryButton disabled={!emailValid || busy} onClick={sendCode}>
-            {busy ? "발송 중…" : "인증 코드 받기"}
+            {busy ? "발송 중…" : "로그인 메일 받기"}
           </PrimaryButton>
           <button
             type="button"
@@ -249,6 +268,7 @@ function LoginFlow() {
       <EmailCodeStep
         email={email}
         submitLabel="로그인"
+        onBusy={otherWay}
         resend={() => sendSignInEmail({ email, createUser: false, next: AFTER_LOGIN })}
         onSignedIn={async () => {
           // A full load re-renders the header with the new session; accounts

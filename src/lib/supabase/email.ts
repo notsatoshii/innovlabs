@@ -21,6 +21,49 @@ export const RESEND_SECONDS = 60;
 
 export type EmailSendFailure = "unknown_user" | "too_soon" | "busy" | "failed";
 
+// The address this browser asked an email for. /auth/confirm signs in without a
+// question only for that address: anyone can craft a link that carries THEIR
+// session, and a visitor must not end up in a stranger's account unnoticed.
+const REQUESTED_KEY = "signin_requested_v1";
+const REQUESTED_TTL_MS = 24 * 60 * 60 * 1000;
+
+function rememberRequest(email: string): void {
+  try {
+    localStorage.setItem(
+      REQUESTED_KEY,
+      JSON.stringify({ email: email.trim().toLowerCase(), expiresAt: Date.now() + REQUESTED_TTL_MS }),
+    );
+  } catch {
+    // blocked storage: /auth/confirm asks instead
+  }
+}
+
+export function requestedHere(email: string): boolean {
+  try {
+    const r = JSON.parse(localStorage.getItem(REQUESTED_KEY) ?? "null");
+    return r?.expiresAt > Date.now() && r.email === email.trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/** A client that keeps nothing: used to ask for an email and to redeem its link. */
+export function transientClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        flowType: "implicit",
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: "innovlabs-mailer",
+      },
+    },
+  );
+}
+
 function classify(error: AuthError): EmailSendFailure {
   if (
     error.code === "otp_disabled" ||
@@ -48,20 +91,9 @@ export async function sendSignInEmail(opts: {
   data?: Record<string, unknown>;
 }): Promise<EmailSendFailure | null> {
   // Its own client: no stored session, and not the PKCE flow of client.ts.
-  const mailer = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      auth: {
-        flowType: "implicit",
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        storageKey: "innovlabs-mailer",
-      },
-    },
-  );
+  const mailer = transientClient();
   try {
+    rememberRequest(opts.email);
     const { error } = await mailer.auth.signInWithOtp({
       email: opts.email.trim(),
       options: {

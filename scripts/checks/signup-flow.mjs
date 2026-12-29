@@ -87,7 +87,7 @@ async function requestEmail(page, email, status = 200, body = "{}") {
   await page.getByRole("button", { name: "동의하고 계속하기" }).click();
   await page.getByRole("button", { name: "이메일로 계속하기" }).click();
   await page.getByPlaceholder("이메일 주소").fill(email);
-  await page.getByRole("button", { name: "인증 코드 받기" }).click();
+  await page.getByRole("button", { name: "인증 메일 받기" }).click();
   await page.waitForTimeout(600);
   return sent;
 }
@@ -151,6 +151,9 @@ const scenarios = {
     const sent = await requestEmail(a.page, address("other"));
     const b = await browser("b2");
     await b.page.goto(await (await mail(address("other"), sent)).open());
+    check("other browser: names the account before signing in", (await sees(b.page, /이 계정으로 계속할까요/)) && (await b.page.locator("main").innerText()).includes(address("other")), await h1(b.page));
+    await shot(b.page, "7-ask");
+    await b.page.getByRole("button", { name: "이 계정으로 계속하기" }).click();
     check("other browser: link does not restart the diagnosis", await sees(b.page, "개인정보 수집·이용 동의"), `${b.page.url()} ${await h1(b.page)}`);
     check("other browser: no session tokens left in the address", !/access_token/.test(b.page.url()), "token in url");
     await b.page.getByRole("checkbox").first().check();
@@ -175,6 +178,40 @@ const scenarios = {
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.goto(`${BASE}/app/profile`);
     check("left before the last step: comes back to registration, not the diagnosis", await sees(page, "개인정보 수집·이용 동의"), `${page.url()} ${await h1(page)}`);
+    // The bare address, without the reason the app layout adds.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(`${BASE}/`);
+    check("left before the last step: the front door continues too", await sees(page, "개인정보 수집·이용 동의"), `${page.url()} ${await h1(page)}`);
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(`${BASE}/register`);
+    check("left before the last step: /register is not blocked", await sees(page, "개인정보 수집·이용 동의"), await h1(page));
+    await page.getByRole("button", { name: "처음부터 다시 하기" }).click();
+    check("a fresh diagnosis is still possible", await sees(page, /어떤 상황에서 AI를/), `${page.url()} ${await h1(page)}`);
+    await ctx.close();
+  },
+  /** Somebody else's finished diagnosis is still in this browser. */
+  async sharedPc() {
+    const { ctx, page } = await browser("e");
+    await diagnosis(page);
+    await page.getByRole("link", { name: /무료 등록/ }).click();
+    await page.getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: "동의하고 계속하기" }).click();
+    const other = crypto.randomUUID();
+    await page.goto(`${BASE}/register?step=details&rid=${other}&p=hagwon`);
+    check("shared PC: consent is asked again for the linked diagnosis", await sees(page, "개인정보 수집·이용 동의"), await h1(page));
+    const kept = await page.evaluate(() => [sessionStorage.getItem("survey_response_v1_1"), localStorage.getItem("survey_backup_v1")]);
+    check("shared PC: the linked diagnosis wins, the other person's is gone", kept[0] === null && kept[1]?.includes(other), JSON.stringify(kept).slice(0, 200));
+    // Unfinished answers survive a closed tab and are offered, not forced.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(`${BASE}/start`);
+    await page.getByRole("button", { name: /회사에서 일하고 있어요/ }).click();
+    await page.waitForURL("**/survey*");
+    await page.getByRole("radio").first().click();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto(`${BASE}/start`);
+    check("closed half-way: offers to continue", await page.getByRole("button", { name: "이어서 하기" }).isVisible().catch(() => false), await page.locator("main").innerText());
+    await shot(page, "8-continue");
     await ctx.close();
   },
   async failures() {
@@ -182,11 +219,19 @@ const scenarios = {
     await page.goto(`${BASE}/auth/confirm?next=%2Fregister%3Fstep%3Ddetails#error=access_denied&error_code=otp_expired`);
     check("expired link: says so", await sees(page, "링크가 만료됐어요"), await h1(page));
     await shot(page, "5-expired");
+    await page.goto(`${BASE}/auth/confirm?next=%2F.%2F%2Fevil.example%2Fx#error=x`);
+    check("disguised foreign return address refused", (await page.getByRole("link", { name: "메일 다시 받기" }).getAttribute("href")) === "/register", "href");
+    const forged = `x.${Buffer.from(JSON.stringify({ email: "stranger@example.com" })).toString("base64url")}.x`;
+    await page.goto("about:blank");
+    await page.goto(`${BASE}/auth/confirm?next=%2Fregister#access_token=${forged}&refresh_token=x`);
+    check("a stranger's link asks first", await sees(page, /이 계정으로 계속할까요/), await h1(page));
+    await page.goto("about:blank");
     await page.goto(`${BASE}/auth/confirm?next=%2F%2Fevil.example#error=x`);
     check("foreign return address refused", (await page.getByRole("link", { name: "메일 다시 받기" }).getAttribute("href")) === "/register", "href");
     await diagnosis(page);
     await requestEmail(page, address("busy"), 429, JSON.stringify({ code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" }));
     check("sending limit reached: offers another way", await page.getByText(/1시간 뒤에 다시/).isVisible(), await page.locator("main").innerText());
+    check("sending limit reached: Google is one tap away", await page.getByRole("button", { name: "구글로 계속하기" }).isVisible(), "no button");
     await shot(page, "6-limit");
     await ctx.close();
   },

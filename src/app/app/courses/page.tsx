@@ -10,32 +10,17 @@
 //                      locked. No dates, no outcome promises.
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { buildTimeline, cohortTrackLabel, getMyCohort, getMyConfirmedTrack, learnerTrack } from "@/lib/courses/queries";
 import { formatDate } from "@/components/profile/display";
 import { PlaceholderCard } from "@/components/app/PlaceholderCard";
 import { CohortCard } from "@/components/courses/CohortCard";
+import OnlineCourseCard from "@/components/courses/OnlineCourseCard";
 import JoinCodeForm from "@/components/courses/JoinCodeForm";
 import { Timeline } from "@/components/courses/Timeline";
 
 export const metadata: Metadata = { title: "코스" };
-
-// Entry to the self-paced online course (phase-online O1), on both branches below.
-function OnlineCourseCard() {
-  return (
-    <section className="nb-card px-5 py-5">
-      <p className="mb-1 text-xs font-extrabold text-[var(--nb-pink-deep)]">온라인 과정</p>
-      <p className="mb-3 text-[15px] leading-relaxed text-gray-800">
-        내 속도로 미션을 하나씩 해요. 한 미션은 10분 안팎이에요.
-      </p>
-      <Link href="/app/course" className="nb-btn nb-btn-primary block px-4 py-3 text-center text-[15px]">
-        온라인 과정 · 레벨 1 시작하기
-      </Link>
-    </section>
-  );
-}
 
 export default async function CoursesPage() {
   const session = await getSession();
@@ -45,10 +30,13 @@ export default async function CoursesPage() {
 
   if (profile.path === "hagwon") {
     return (
-      <PlaceholderCard
-        title="코스"
-        body="학원 과정은 상담을 거쳐 모듈별로 진행합니다. 진행 자료는 준비되는 대로 이 자리에서 안내해 드리겠습니다."
-      />
+      <main className="flex w-full flex-col gap-5">
+        <OnlineCourseCard formal />
+        <PlaceholderCard
+          title="학원 과정"
+          body="학원 과정은 상담을 거쳐 모듈별로 진행합니다. 진행 자료는 준비되는 대로 이 자리에서 안내해 드리겠습니다."
+        />
+      </main>
     );
   }
 

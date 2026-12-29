@@ -1,8 +1,9 @@
-// Draft persistence for the 학원 survey (sessionStorage). Own key namespace:
+// Draft persistence for the 학원 survey (draft-store.ts). Own key namespace:
 // the employee draft in src/lib/survey/storage.ts is never read or written
 // from this path. The submitted response still goes through submitResponse()
 // (write-once) so both paths share one response slot per browser session.
 
+import { readDraft, removeDraft, writeDraft } from "@/lib/survey/draft-store";
 import type { HagwonAnswers, PainItem } from "@/lib/hagwon/types";
 
 export const HAGWON_DRAFT_KEY = "hagwon_draft_v0_2";
@@ -20,30 +21,6 @@ export interface HagwonDraft {
   step: number;
 }
 
-function isBrowser(): boolean {
-  return typeof window !== "undefined";
-}
-
-export function loadHagwonDraft(): HagwonDraft | null {
-  if (!isBrowser()) return null;
-  try {
-    const raw = sessionStorage.getItem(HAGWON_DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as HagwonDraft) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveHagwonDraft(draft: HagwonDraft): void {
-  if (!isBrowser()) return;
-  try {
-    sessionStorage.setItem(HAGWON_DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // non-fatal: the flow keeps working in memory
-  }
-}
-
-export function clearHagwonDraft(): void {
-  if (!isBrowser()) return;
-  sessionStorage.removeItem(HAGWON_DRAFT_KEY);
-}
+export const loadHagwonDraft = () => readDraft<HagwonDraft>(HAGWON_DRAFT_KEY);
+export const saveHagwonDraft = (draft: HagwonDraft) => writeDraft(HAGWON_DRAFT_KEY, draft);
+export const clearHagwonDraft = () => removeDraft(HAGWON_DRAFT_KEY);
