@@ -26,7 +26,7 @@ const env = Object.fromEntries(
 const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 const session = (mode) => execFileSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/test-session.ts", mode, "--tag", tag], { encoding: "utf8" });
 const missionsOf = (course, level) => {
-  const dir = join(DIR, course, `L${level}`);
+  const dir = join(DIR, course === "CON" ? "CONTENT" : course, `L${level}`);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")))
     .filter((m) => m.kind !== "skip_test").sort((a, b) => a.ord - b.ord);

@@ -37,7 +37,13 @@ function toMission(row: ContentRow): MissionContent | null {
 // in a production build.
 const previewDir = process.env.NODE_ENV !== "production" ? process.env.COURSE_CONTENT_PREVIEW_DIR : undefined;
 
-const previewMissions = cache(async (): Promise<MissionContent[]> => {
+// Kept for 20 seconds: a whole course is hundreds of files and every tap asks.
+let previewKept: { at: number; missions: Promise<MissionContent[]> } | null = null;
+const previewMissions = (): Promise<MissionContent[]> => {
+  if (!previewKept || Date.now() - previewKept.at > 20_000) previewKept = { at: Date.now(), missions: readPreview() };
+  return previewKept.missions;
+};
+const readPreview = async (): Promise<MissionContent[]> => {
   if (!previewDir) return [];
   const { readdir, readFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
@@ -51,7 +57,7 @@ const previewMissions = cache(async (): Promise<MissionContent[]> => {
     }
   }
   return out.sort((a, b) => a.ord - b.ord);
-});
+};
 
 /** One mission by id, or null when it does not exist (or the read failed). */
 export const getMission = cache(async (id: string): Promise<MissionContent | null> => {

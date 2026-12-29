@@ -17,7 +17,7 @@ import { getSession } from "@/lib/auth/session";
 import type { UserProfile } from "@/lib/profile/types";
 import { TASK_CLUSTERS } from "@/lib/survey/questions";
 import { TRACKS } from "@/lib/survey/tracks";
-import { cohortTrackLabel, getMyConfirmedTrack } from "@/lib/courses/queries";
+import { cohortTrackLabel, getMyCohort, getMyConfirmedTrack } from "@/lib/courses/queries";
 import {
   HOUR_BUCKET_LABELS,
   type HourBucket,
@@ -124,6 +124,34 @@ export default async function EducationPage() {
       ? `이 리포트는 진단 트랙(${reportTrackName}) 기준이에요. 4주차부터는 확정 트랙(${confirmedTrackName})으로 들어요.`
       : null;
 
+  const inClass = !!(await getMyCohort());
+  const classCards = (
+    <>
+      <HarnessLibraryCard userId={session.user.id} />
+      <BlueprintCard userId={session.user.id} />
+      <DataCard title="기준선" ready={!!baseline}>
+        {baseline ? (
+          <>
+            <p className="text-sm font-semibold">{baseline.task}</p>
+            <p className="mt-1 text-sm text-gray-700">
+              회당 {formatMinutes(baseline.minutes_per_instance)} · {formatFrequency(baseline.frequency)}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              {baseline.countersigned_at
+                ? `강사 확인 완료 · ${formatDate(baseline.countersigned_at) ?? ""}`
+                : "강사 확인을 기다리고 있어요."}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-gray-500">3주차에 확정해요.</p>
+        )}
+        <Link href="/app/lab/baseline" className={DATA_CARD_BUTTON}>
+          {baseline ? "기준선 열기" : "기준선 확정하러 가기"}
+        </Link>
+      </DataCard>
+    </>
+  );
+
   return (
     <main className="flex w-full flex-col gap-5">
       <h1 className="sr-only">나의 AI 교육</h1>
@@ -167,28 +195,17 @@ export default async function EducationPage() {
             </Link>
           </DataCard>
           <TimeLogCard userId={session.user.id} />
-          <HarnessLibraryCard userId={session.user.id} />
-          <BlueprintCard userId={session.user.id} />
-          <DataCard title="기준선" ready={!!baseline}>
-            {baseline ? (
-              <>
-                <p className="text-sm font-semibold">{baseline.task}</p>
-                <p className="mt-1 text-sm text-gray-700">
-                  회당 {formatMinutes(baseline.minutes_per_instance)} · {formatFrequency(baseline.frequency)}
-                </p>
-                <p className="mt-1 text-xs text-gray-500">
-                  {baseline.countersigned_at
-                    ? `강사 확인 완료 · ${formatDate(baseline.countersigned_at) ?? ""}`
-                    : "강사 확인을 기다리고 있어요."}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-gray-500">3주차에 확정해요.</p>
-            )}
-            <Link href="/app/lab/baseline" className={DATA_CARD_BUTTON}>
-              {baseline ? "기준선 열기" : "기준선 확정하러 가기"}
-            </Link>
-          </DataCard>
+          {/* Class material: open for a learner in a class, one tap away for everyone else. */}
+          {inClass || baseline ? (
+            classCards
+          ) : (
+            <details className="nb-flat px-4 py-1">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-extrabold">
+                수업에서 쓰는 도구 3개 보기
+              </summary>
+              <div className="flex flex-col gap-3 pb-3 pt-1">{classCards}</div>
+            </details>
+          )}
         </div>
       </section>
 
