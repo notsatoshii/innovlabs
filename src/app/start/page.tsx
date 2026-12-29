@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
+import { handoffQuery, surveyHandoffOf } from "@/lib/survey/backup";
 import StartFork from "./ForkScreen";
 
 export const metadata: Metadata = { title: "진단 시작" };
@@ -11,8 +13,13 @@ export const metadata: Metadata = { title: "진단 시작" };
 // Everyone else, including signed-in accounts without a profile, gets the
 // fork as before.
 
-export default async function StartPage() {
+export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const session = await getSession().catch(() => null);
+  if (session && !session.profile && (await searchParams).reason === "no_profile") {
+    // Signed in, diagnosis finished, last step missing: continue there.
+    const handoff = surveyHandoffOf(session.user.user_metadata);
+    if (handoff) redirect(`/register?step=details&${handoffQuery(handoff)}`);
+  }
   if (!session?.profile) return <StartFork />;
 
   return (

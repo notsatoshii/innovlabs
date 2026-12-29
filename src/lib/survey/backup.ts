@@ -18,6 +18,7 @@ import type { Path, SurveyResponse, TrackId } from "@/lib/survey/types";
 
 const BACKUP_KEY = "survey_backup_v1";
 const HANDOFF_KEY = "register_handoff_v1";
+const CONSENT_BACKUP_KEY = "register_consent_backup_v1";
 const TTL_MS = 24 * 60 * 60 * 1000;
 
 export type TrackVia = "auto" | "user_choice" | "skip_default";
@@ -117,9 +118,45 @@ export function mirrorResponseToBackup(
 export function clearBackup(): void {
   try {
     storage("local")?.removeItem(BACKUP_KEY);
+    storage("local")?.removeItem(CONSENT_BACKUP_KEY);
     storage("session")?.removeItem(HANDOFF_KEY);
   } catch {
     // non-fatal
+  }
+}
+
+// --- consent: the email link opens a new tab, which has no sessionStorage ---
+
+/**
+ * Remember the ticked consent boxes for as long as the survey copy lives, so
+ * the tab opened from the email does not ask the same question again. Only
+ * valid together with the row it was given for.
+ */
+export function backupConsent(consent: { agreedAt: string; marketing: boolean }): void {
+  const responseId = loadSessionHandoff()?.responseId ?? read()?.responseId;
+  if (!responseId) return;
+  try {
+    storage("local")?.setItem(
+      CONSENT_BACKUP_KEY,
+      JSON.stringify({ ...consent, responseId, expiresAt: Date.now() + TTL_MS }),
+    );
+  } catch {
+    // non-fatal: the consent screen is shown again
+  }
+}
+
+export function loadConsentBackup(): { agreedAt: string; marketing: boolean } | null {
+  try {
+    const raw = storage("local")?.getItem(CONSENT_BACKUP_KEY);
+    if (!raw) return null;
+    const c = JSON.parse(raw) as Record<string, unknown>;
+    const responseId = loadSessionHandoff()?.responseId ?? read()?.responseId;
+    if (typeof c.expiresAt !== "number" || Date.now() >= c.expiresAt) return null;
+    if (!responseId || c.responseId !== responseId) return null;
+    if (typeof c.agreedAt !== "string" || typeof c.marketing !== "boolean") return null;
+    return { agreedAt: c.agreedAt, marketing: c.marketing };
+  } catch {
+    return null;
   }
 }
 
@@ -155,6 +192,19 @@ export function handoffQuery(handoff: Handoff): string {
   if (handoff.track) q.set("t", handoff.track);
   if (handoff.trackVia) q.set("via", handoff.trackVia);
   return q.toString();
+}
+
+/**
+ * Key in the account's user_metadata that holds a handoffQuery() string: which
+ * stored diagnosis this account was registering with. It lets someone who
+ * signed in but left before the last step come back, on any device, without
+ * doing the diagnosis again. Only a pointer: POST /api/register checks the row.
+ */
+export const ACCOUNT_HANDOFF_KEY = "survey_handoff";
+
+export function surveyHandoffOf(metadata: Record<string, unknown> | undefined): Handoff | null {
+  const raw = metadata?.[ACCOUNT_HANDOFF_KEY];
+  return typeof raw === "string" ? parseHandoff(new URLSearchParams(raw)) : null;
 }
 
 /** Parse ?rid=…&p=…[&t=…&via=…]; null unless the id and path are well-formed. */

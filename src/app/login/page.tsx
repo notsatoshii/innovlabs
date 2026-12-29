@@ -15,9 +15,11 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { COMPACT, ClayRow } from "@/components/ClayRow";
-import { useRouter, useSearchParams } from "next/navigation";
-import type { AuthError } from "@supabase/supabase-js";
+import { useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { safeNextPath } from "@/lib/auth/next";
+import { sendSignInEmail } from "@/lib/supabase/email";
+import EmailCodeStep, { sendFailureText } from "@/app/register/_lib/EmailCodeStep";
 import { useInApp } from "@/app/register/_lib/inapp";
 import ExternalBrowser from "@/app/register/_lib/ExternalBrowser";
 
@@ -26,34 +28,14 @@ type Step = "method" | "email" | "code";
 const KAKAO_LIVE = process.env.NEXT_PUBLIC_AUTH_KAKAO === "1";
 const DEFAULT_AFTER_LOGIN = "/app/profile";
 
-/** Same-origin relative path only: "/report" yes, "//evil.com" and "https://…" no. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) {
-    return DEFAULT_AFTER_LOGIN;
-  }
-  return raw;
-}
-
-/** GoTrue's answer when shouldCreateUser is false and the email is unknown. */
-function isUnknownUser(error: AuthError): boolean {
-  return (
-    error.code === "otp_disabled" ||
-    error.code === "signup_disabled" ||
-    error.code === "user_not_found" ||
-    /signups? not allowed/i.test(error.message)
-  );
-}
-
 function LoginFlow() {
-  const router = useRouter();
   const params = useSearchParams();
   // Where to land after sign-in: the page that sent the visitor here (e.g.
   // /report), or the profile tab.
-  const AFTER_LOGIN = safeNext(params.get("next"));
+  const AFTER_LOGIN = safeNextPath(params.get("next")) ?? DEFAULT_AFTER_LOGIN;
 
   const [step, setStep] = useState<Step>("method");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [unknownUser, setUnknownUser] = useState(false);
@@ -199,17 +181,15 @@ function LoginFlow() {
       setBusy(true);
       setErrorMsg(null);
       setUnknownUser(false);
-      const { error } = await supabaseBrowser().auth.signInWithOtp({
-        email: email.trim(),
-        options: { shouldCreateUser: false },
-      });
+      const failure = await sendSignInEmail({ email, createUser: false, next: AFTER_LOGIN });
       setBusy(false);
-      if (error) {
-        if (isUnknownUser(error)) {
-          setUnknownUser(true);
-        } else {
-          setErrorMsg("인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
-        }
+      if (failure === "unknown_user") {
+        setUnknownUser(true);
+        return;
+      }
+      // too_soon: an email went out within the last minute; it is still good.
+      if (failure && failure !== "too_soon") {
+        setErrorMsg(sendFailureText(failure, false));
         return;
       }
       setStep("code");
@@ -217,7 +197,7 @@ function LoginFlow() {
     return (
       <Shell title="이메일로 로그인하기" eyebrow="로그인">
         <p className="mb-6 text-sm leading-relaxed text-gray-500">
-          등록하신 이메일 주소로 6자리 인증 코드를 보내드려요.
+          등록하신 이메일 주소로 로그인 메일을 보내드려요.
         </p>
         {errorMsg && <ErrorLine msg={errorMsg} />}
         {unknownUser && (
@@ -263,57 +243,23 @@ function LoginFlow() {
     );
   }
 
-  // --- code verify ---
-  const verify = async () => {
-    setBusy(true);
-    setErrorMsg(null);
-    const { error } = await supabaseBrowser().auth.verifyOtp({
-      email: email.trim(),
-      token: code.trim(),
-      type: "email",
-    });
-    if (error) {
-      setBusy(false);
-      setErrorMsg("코드가 올바르지 않아요. 다시 확인해 주세요.");
-      return;
-    }
-    // refresh() re-renders the root layout (header link) with the new session;
-    // accounts without a profile are sent on to /start by the app layout.
-    router.refresh();
-    router.push(AFTER_LOGIN);
-  };
+  // --- email sent: link or code ---
   return (
-    <Shell title="인증 코드 입력" eyebrow="로그인">
-      <p className="mb-6 text-sm leading-relaxed text-gray-500">
-        {email.trim()}로 보내드린 6자리 코드를 입력해 주세요.
-      </p>
-      {errorMsg && <ErrorLine msg={errorMsg} />}
-      <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-        placeholder="123456"
-        className="nb-input w-full px-4 py-3 text-center text-xl tracking-[0.4em]"
+    <Shell title="메일함을 확인해 주세요" eyebrow="로그인">
+      <EmailCodeStep
+        email={email}
+        submitLabel="로그인"
+        resend={() => sendSignInEmail({ email, createUser: false, next: AFTER_LOGIN })}
+        onSignedIn={async () => {
+          // A full load re-renders the header with the new session; accounts
+          // without a profile are sent on by the app layout.
+          window.location.assign(AFTER_LOGIN);
+        }}
+        onChangeEmail={() => {
+          setErrorMsg(null);
+          setStep("email");
+        }}
       />
-      <div className="mt-6 flex flex-col gap-2">
-        <PrimaryButton disabled={code.length !== 6 || busy} onClick={verify}>
-          {busy ? "확인 중…" : "로그인"}
-        </PrimaryButton>
-        <button
-          type="button"
-          onClick={() => {
-            setCode("");
-            setErrorMsg(null);
-            setStep("email");
-          }}
-          className="w-full py-2 text-sm text-gray-600"
-        >
-          코드 다시 받기
-        </button>
-      </div>
     </Shell>
   );
 }

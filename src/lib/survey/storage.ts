@@ -2,7 +2,7 @@
 // Mirrors the data-model rules: survey_response is write-once, events are append-only.
 
 import type { ProfileEvent, SurveyResponse, TrackId } from "./types";
-import { loadBackup, mirrorResponseToBackup } from "./backup";
+import { backupConsent, loadBackup, loadConsentBackup, mirrorResponseToBackup } from "./backup";
 
 export const DRAFT_KEY = "survey_draft_v1_1";
 export const RESPONSE_KEY = "survey_response_v1_1";
@@ -141,7 +141,7 @@ export function loadConsent(): ConsentState | null {
   if (!isBrowser()) return null;
   try {
     const raw = sessionStorage.getItem(CONSENT_KEY);
-    return raw ? (JSON.parse(raw) as ConsentState) : null;
+    return raw ? (JSON.parse(raw) as ConsentState) : loadConsentBackup();
   } catch {
     return null;
   }
@@ -150,6 +150,7 @@ export function loadConsent(): ConsentState | null {
 export function saveConsent(state: ConsentState): void {
   if (!isBrowser()) return;
   sessionStorage.setItem(CONSENT_KEY, JSON.stringify(state));
+  backupConsent(state);
 }
 
 /** Read the append-only event log (for deriving track_via at registration). */

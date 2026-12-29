@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { sendSignInEmail } from "@/lib/supabase/email";
 import { ensureResponseRow, seedProfile } from "@/lib/survey/remote";
 import {
   loadAssignedTrack,
@@ -45,6 +46,7 @@ import {
   type IdentityErrors,
 } from "@/components/profile/fields";
 import {
+  ACCOUNT_HANDOFF_KEY,
   clearBackup,
   handoffQuery,
   loadBackup,
@@ -57,6 +59,7 @@ import {
   type TrackVia,
 } from "@/lib/survey/backup";
 import { useFlowHistory } from "@/lib/flow/history";
+import EmailCodeStep, { sendFailureText } from "./_lib/EmailCodeStep";
 import { useInApp } from "./_lib/inapp";
 import ExternalBrowser from "./_lib/ExternalBrowser";
 import { COMPACT, ClayRow } from "@/components/ClayRow";
@@ -163,7 +166,6 @@ function RegisterFlow() {
   const [privacyAgreed, setPrivacyAgreed] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [jobTitle, setJobTitle] = useState("");
@@ -198,6 +200,17 @@ function RegisterFlow() {
   // Copy: 해요체 for employees, 합니다체 on the 학원 path (schema copy rule).
   const t = (employee: string, hagwon: string) => (isHagwon ? hagwon : employee);
 
+  /**
+   * The stored row this registration is about, whether the survey was taken in
+   * this browser or handed over. null when the row is not in the database yet.
+   */
+  const currentHandoff = async (): Promise<Handoff | null> => {
+    const local = loadResponse();
+    if (!local) return loadSessionHandoff() ?? loadStoredHandoff();
+    const id = await ensureResponseRow();
+    return id ? { responseId: id, path: local.path, ...localTrack(local) } : null;
+  };
+
   // After auth: a returning account that already has a display name skips the
   // details step and the seeding (nothing to write); everyone else fills in
   // the details. Used by the OAuth return, the email-code path, and old
@@ -222,6 +235,14 @@ function RegisterFlow() {
       return;
     }
     setDisplayName((current) => current || identityName(auth.user));
+    // Remember on the account which diagnosis it belongs to, so leaving now
+    // and signing in later (any device) continues here. Never holds up the page.
+    void currentHandoff().then((handoff) => {
+      if (!handoff) return;
+      const value = handoffQuery(handoff);
+      if (auth.user.user_metadata?.[ACCOUNT_HANDOFF_KEY] === value) return;
+      void supabase.auth.updateUser({ data: { [ACCOUNT_HANDOFF_KEY]: value } });
+    });
     flowHistory.replace("details");
     setStep("details");
   };
@@ -248,6 +269,12 @@ function RegisterFlow() {
     if (params.get("rid")) window.history.replaceState(null, "", "/register");
     const entry = params.get("step");
     if (entry === "details" || entry === "finalize") {
+      // Opened from the email in another browser: consent was given there and
+      // is not known here. Ask before the details, not after them.
+      if (!loadConsent()) {
+        setStep("consent");
+        return;
+      }
       void enterDetails();
       return;
     }
@@ -342,19 +369,22 @@ function RegisterFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  /**
-   * Address that continues this registration in another browser: /register
-   * with the stored row's id. null when the row is not in the database yet.
-   */
+  /** Address that continues this registration in another browser, or null. */
   const handoffUrl = async (): Promise<string | null> => {
-    let handoff: Handoff | null = source?.kind === "handoff" ? source.handoff : null;
-    if (!handoff) {
-      const local = loadResponse();
-      const id = await ensureResponseRow();
-      if (!local || !id) return null;
-      handoff = { responseId: id, path: local.path, ...localTrack(local) };
-    }
-    return `${window.location.origin}/register?${handoffQuery(handoff)}`;
+    const handoff = await currentHandoff();
+    return handoff ? `${window.location.origin}/register?${handoffQuery(handoff)}` : null;
+  };
+
+  /** Email whose link or code continues at the details step, survey attached. */
+  const sendEmail = async () => {
+    const handoff = await currentHandoff();
+    const query = handoff ? handoffQuery(handoff) : null;
+    return sendSignInEmail({
+      email,
+      createUser: true,
+      next: query ? `/register?step=details&${query}` : "/register?step=details",
+      data: query ? { [ACCOUNT_HANDOFF_KEY]: query } : undefined,
+    });
   };
 
   if (step === null) return null;
@@ -395,6 +425,7 @@ function RegisterFlow() {
             ? "진단 결과는 답하신 내용을 바탕으로 나옵니다. 남은 문항에 먼저 답해 주세요."
             : "맞춤 리포트는 10분 진단 결과를 바탕으로 만들어져요. 진단을 먼저 완료해 주세요."}
         </p>
+        {errorMsg && <ErrorLine msg={errorMsg} />}
         <PrimaryButton onClick={() => router.push(isHagwon ? "/hagwon" : "/start")}>
           {t("진단 시작하기", "진단 이어서 하기")}
         </PrimaryButton>
@@ -609,18 +640,11 @@ function RegisterFlow() {
     const sendCode = async () => {
       setBusy(true);
       setErrorMsg(null);
-      const { error } = await supabaseBrowser().auth.signInWithOtp({
-        email: email.trim(),
-        options: { shouldCreateUser: true },
-      });
+      const failure = await sendEmail();
       setBusy(false);
-      if (error) {
-        setErrorMsg(
-          t(
-            "인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",
-            "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
-          ),
-        );
+      // too_soon: an email went out within the last minute; it is still good.
+      if (failure && failure !== "too_soon") {
+        setErrorMsg(sendFailureText(failure, isHagwon));
         return;
       }
       flowHistory.push("code");
@@ -629,7 +653,7 @@ function RegisterFlow() {
     return (
       <Shell title="이메일로 등록하기" eyebrow="등록">
         <p className="mb-6 text-sm leading-relaxed text-gray-500">
-          {t("입력하신 주소로 6자리 인증 코드를 보내드려요.", "입력하신 주소로 6자리 인증 코드를 보내드립니다.")}
+          {t("입력하신 주소로 인증 메일을 보내드려요.", "입력하신 주소로 인증 메일을 보내드립니다.")}
         </p>
         {errorMsg && <ErrorLine msg={errorMsg} />}
         <input
@@ -659,54 +683,21 @@ function RegisterFlow() {
     );
   }
 
-  // --- code verify ---
+  // --- email sent: link or code ---
   if (step === "code") {
-    const verify = async () => {
-      setBusy(true);
-      setErrorMsg(null);
-      const { error } = await supabaseBrowser().auth.verifyOtp({
-        email: email.trim(),
-        token: code.trim(),
-        type: "email",
-      });
-      if (error) {
-        setBusy(false);
-        setErrorMsg(t("코드가 올바르지 않아요. 다시 확인해 주세요.", "코드가 올바르지 않습니다. 다시 확인해 주세요."));
-        return;
-      }
-      await enterDetails();
-      setBusy(false);
-    };
     return (
-      <Shell title="인증 코드 입력" eyebrow="등록">
-        <p className="mb-6 text-sm leading-relaxed text-gray-500">
-          {email.trim()}로 보내드린 6자리 코드를 입력해 주세요.
-        </p>
-        {errorMsg && <ErrorLine msg={errorMsg} />}
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          placeholder="123456"
-          className="nb-input w-full px-4 py-3 text-center text-xl tracking-[0.4em]"
+      <Shell title="메일함을 확인해 주세요" eyebrow="등록">
+        <EmailCodeStep
+          email={email}
+          formal={isHagwon}
+          submitLabel="확인"
+          resend={sendEmail}
+          onSignedIn={enterDetails}
+          onChangeEmail={() => {
+            setErrorMsg(null);
+            if (!flowHistory.back("email")) setStep("email");
+          }}
         />
-        <div className="mt-6 flex flex-col gap-2">
-          <PrimaryButton disabled={code.length !== 6 || busy} onClick={verify}>
-            {busy ? "확인 중…" : "확인"}
-          </PrimaryButton>
-          <button
-            type="button"
-            onClick={() => {
-              if (!flowHistory.back("email")) setStep("email");
-            }}
-            className="w-full py-2 text-sm text-gray-600"
-          >
-            코드 다시 받기
-          </button>
-        </div>
       </Shell>
     );
   }

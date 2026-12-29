@@ -15,7 +15,15 @@ function buildStartHref(params: Record<string, string | string[] | undefined>) {
 }
 
 export default async function Home({ searchParams }: PageProps<"/">) {
+  // Sign-in answers sent to the bare site address (an email requested without a
+  // return address, or one Supabase did not accept) go to the callback instead
+  // of being dropped, which used to restart the diagnosis.
+  const query = await searchParams;
+  if (typeof query.code === "string") {
+    redirect(`/auth/callback?code=${encodeURIComponent(query.code)}`);
+  }
+  if (typeof query.error_code === "string") redirect("/auth/confirm");
   const session = await getSession();
   if (session?.profile) redirect("/app/education");
-  redirect(buildStartHref(await searchParams));
+  redirect(buildStartHref(query));
 }
