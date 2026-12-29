@@ -14,6 +14,7 @@ import { getMyConfirmedTrack } from "@/lib/courses/queries";
 import { parseWorkMapDraft } from "@/components/lab/rules";
 import { cohortTrackLabel } from "@/components/staff/format";
 import { TRACKS } from "@/lib/survey/tracks";
+import { pathTrack } from "./levels";
 import { TRACK_CODE_BY_ID, type TrackCode } from "@/lib/resources/types";
 import type { TrackId } from "@/lib/survey/types";
 import type { WorkMapDraft } from "@/lib/courses/types";
@@ -138,7 +139,7 @@ export async function loadSlotValues(profile: UserProfile): Promise<SlotResult> 
   return slotValues({
     core: profile.core ?? {},
     track: profile.track,
-    confirmedTrack: confirmed?.track ?? null,
+    confirmedTrack: confirmed?.track ?? pathTrack(profile.path),
     draft: draftRow ? parseWorkMapDraft((draftRow as { data: unknown }).data) : null,
     snapshot: profile.work_map,
   });

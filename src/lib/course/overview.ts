@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSession } from "@/lib/auth/session";
 import { getMyConfirmedTrack } from "@/lib/courses/queries";
 import { TRACK_CODE_BY_ID, type TrackCode } from "@/lib/resources/types";
+import { pathTrack } from "./levels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getLevelPreview, type LevelPreview } from "./access";
 import { getLevelMissions, onPath, skipTestOf } from "./content";
@@ -33,7 +34,7 @@ export const learnerTrackCode = cache(async (): Promise<TrackCode | null> => {
   const confirmed = await getMyConfirmedTrack();
   if (confirmed?.track) return confirmed.track;
   const id = session.profile.track;
-  return id ? (TRACK_CODE_BY_ID[id] ?? null) : null;
+  return (id && TRACK_CODE_BY_ID[id]) || pathTrack(session.profile.path);
 });
 
 /** The ids that decide whether a level is done: its boss and its skip test (either may be missing). */

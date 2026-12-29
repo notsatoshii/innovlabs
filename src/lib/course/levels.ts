@@ -162,3 +162,6 @@ export function isPlayable(status: LevelStatus): boolean {
 
 /** The number a learner sees: "M4.1DOC" → "4.1" (track missions carry their track's code). */
 export const missionNo = (id: string): string => id.replace(/^M/, "").replace(/[A-Z]+$/, "");
+
+/** The track of a member whose survey gives none: an academy owner runs a small business. */
+export const pathTrack = (path: string): TrackCode | null => (path === "hagwon" ? "SMB" : null);

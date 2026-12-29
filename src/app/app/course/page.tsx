@@ -12,7 +12,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getMyConfirmedTrack } from "@/lib/courses/queries";
-import { defaultLevel, isPlayable, parseLevelParam } from "@/lib/course/levels";
+import { defaultLevel, isPlayable, parseLevelParam, pathTrack } from "@/lib/course/levels";
 import { getLevelOverview, type LevelInfo } from "@/lib/course/overview";
 import { trackNameOf } from "@/lib/course/slots";
 import { getLevelState } from "@/lib/course/state";
@@ -65,7 +65,7 @@ export default async function CoursePage({
   const info = overview?.[current - 1] ?? null;
 
   const confirmed = await getMyConfirmedTrack();
-  const trackName = trackNameOf(session.profile.track, confirmed?.track ?? null);
+  const trackName = trackNameOf(session.profile.track, confirmed?.track ?? pathTrack(session.profile.path));
   const strip = overview ? (
     <LevelStrip levels={overview.map((l) => ({ level: l.level, title: l.title, status: l.status }))} current={current} />
   ) : null;

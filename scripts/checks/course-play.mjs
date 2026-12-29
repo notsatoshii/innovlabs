@@ -168,6 +168,11 @@ const cookie = session("learner").split("\n").filter((l) => !l.startsWith("//"))
 const email = `phase1a-learner+${tag}@innovlabs.test`;
 let userId;
 for (let p = 1; p <= 20 && !userId; p++) userId = (await admin.auth.admin.listUsers({ page: p, perPage: 200 })).data.users.find((u) => u.email === email)?.id;
+if (process.env.GRANT) {
+  // On a site that reads the table, the paid levels need a grant; it goes with the account at the end.
+  const { error } = await admin.from("course_entitlement").insert({ user_id: userId, courses: ["*"], source: "grant", note: "play check", granted_by: "scripts/checks/course-play.mjs" });
+  if (error) throw new Error(error.message);
+}
 const ctx = await chromium.launchPersistentContext(join(homedir(), ".cache/claude-chrome/course-play", tag.replace(/.*-/, "")), { channel: "chrome", headless: true, viewport: { width: 375, height: 812 }, locale: "ko-KR", reducedMotion: "reduce" });
 try {
   await ctx.clearCookies();
